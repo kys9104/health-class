@@ -19,7 +19,7 @@ export const StudentLogin: React.FC<StudentLoginProps> = ({
   const [schoolType, setSchoolType] = useState<SchoolType>('high');
   const [grade, setGrade] = useState<number>(1);
   const [classNum, setClassNum] = useState<number>(1);
-  const [number, setNumber] = useState<number>(1);
+  const [number, setNumber] = useState<number>(3);
   const [name, setName] = useState<string>('');
   const [pin, setPin] = useState<string>('');
   const [error, setError] = useState<string>('');
@@ -38,6 +38,12 @@ export const StudentLogin: React.FC<StudentLoginProps> = ({
   const classStudents = (propStudents || availableStudents)
     .filter(s => s.grade === grade && s.classNum === classNum)
     .sort((a, b) => a.number - b.number);
+
+  useEffect(() => {
+    if (classStudents.length > 0 && !classStudents.some(s => s.number === number)) {
+      setNumber(classStudents[0].number);
+    }
+  }, [grade, classNum, classStudents, number]);
 
   const handleSelectPreRegistered = (s: Student) => {
     setNumber(s.number);
@@ -110,7 +116,7 @@ export const StudentLogin: React.FC<StudentLoginProps> = ({
                   신안해양과학고등학교
                 </span>
                 <span className="text-[11px] text-slate-400 font-mono">
-                  1·2학년 (1반, 2반 / 1~21번)
+                  1·2학년 (등록 명단 {(propStudents || availableStudents).length}명)
                 </span>
               </div>
             </div>
@@ -243,7 +249,7 @@ export const StudentLogin: React.FC<StudentLoginProps> = ({
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="예: 곽승준 (또는 상단 명단 클릭)"
+                  placeholder="예: 김준성 (또는 상단 명단 클릭)"
                   className="w-full bg-[#0B132B] border border-slate-700 focus:border-[#00B4D8] focus:ring-1 focus:ring-[#00B4D8] rounded-xl pl-10 pr-4 py-3 text-white text-sm font-bold placeholder:text-slate-500 outline-none"
                   required
                 />

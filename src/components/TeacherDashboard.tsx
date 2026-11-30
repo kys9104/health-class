@@ -28,7 +28,9 @@ import {
   Layers,
   ChevronRight,
   Calendar,
-  Scale
+  Scale,
+  Camera,
+  X
 } from 'lucide-react';
 import { AppConfig, Gender, InBodyRecord, SchoolType, Student, StudentWorkoutPlan, WorkoutLog } from '../types';
 import { 
@@ -94,6 +96,9 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
   const [previewStudentId, setPreviewStudentId] = useState<string>(students[0]?.id || '');
   const [previewSubTab, setPreviewSubTab] = useState<'dashboard' | 'guide' | 'paps' | 'tracker' | 'plan' | 'inbody'>('dashboard');
   const [previewExerciseId, setPreviewExerciseId] = useState<string | undefined>(undefined);
+  const [previewTrackerDate, setPreviewTrackerDate] = useState<string | undefined>(undefined);
+  const [previewPlannedItemId, setPreviewPlannedItemId] = useState<string | undefined>(undefined);
+  const [previewTrackerMode, setPreviewTrackerMode] = useState<'result-input' | 'standard' | 'running-gps' | undefined>(undefined);
 
   // Roster Tab Filters & Form
   const [selectedGrade, setSelectedGrade] = useState<string>('all');
@@ -115,6 +120,7 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
   const [logSearch, setLogSearch] = useState<string>('');
   const [selectedLogStudentId, setSelectedLogStudentId] = useState<string>('all');
   const [editingLog, setEditingLog] = useState<WorkoutLog | null>(null);
+  const [previewPhotoLog, setPreviewPhotoLog] = useState<WorkoutLog | null>(null);
 
   // Settings State
   const [gasUrlInput, setGasUrlInput] = useState<string>(config.gasWebhookUrl || '');
@@ -741,11 +747,11 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
             <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none border-t border-slate-800 pt-3">
               {[
                 { id: 'dashboard', label: '📊 1. 개인 대시보드 & PAPS 차트', icon: Activity },
-                { id: 'plan', label: '📅 2. 개인 맞춤 운동 계획', icon: Calendar },
+                { id: 'plan', label: '📅 2. 운동 계획 수립 대시보드', icon: Calendar },
                 { id: 'inbody', label: '⚖️ 3. 인바디 검사 & 체성분 변화', icon: Scale },
                 { id: 'guide', label: '🌀 4. 맞춤운동 가이드 (맨몸/치닝디핑/캐틀벨/메디신볼/배틀로프)', icon: Layers },
                 { id: 'paps', label: '📋 5. PAPS 5종 측정 & 등급 계산기', icon: Award },
-                { id: 'tracker', label: '⏱️ 6. 실시간 운동 측정기 & 타이머', icon: Zap },
+                { id: 'tracker', label: '⏱️ 6. 운동 측정·결과 입력 대시보드', icon: Zap },
               ].map(sub => {
                 const Icon = sub.icon;
                 const isCurrent = previewSubTab === sub.id;
@@ -799,8 +805,14 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
             {previewSubTab === 'plan' && (
               <WorkoutPlanDashboard
                 student={students.find(s => s.id === previewStudentId) || students[0]}
-                onWorkoutCompleted={() => {}}
                 onNavigateToGuide={() => setPreviewSubTab('guide')}
+                onNavigateToTracker={(opts) => {
+                  setPreviewExerciseId(opts?.exerciseId);
+                  setPreviewTrackerDate(opts?.date);
+                  setPreviewPlannedItemId(opts?.plannedItemId);
+                  setPreviewTrackerMode(opts?.preferredMode || 'result-input');
+                  setPreviewSubTab('tracker');
+                }}
               />
             )}
 
@@ -821,32 +833,46 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
                 logs={logs}
                 onSelectExerciseToTrack={(exId) => {
                   setPreviewExerciseId(exId);
+                  setPreviewPlannedItemId(undefined);
+                  setPreviewTrackerMode(
+                    exId === 'running-gps-tracker' || exId.startsWith('running-') ? 'running-gps' : 'standard'
+                  );
                   setPreviewSubTab('tracker');
                 }}
               />
             )}
 
-            {/* Screen 4: PAPS Assessment View */}
+            {/* Screen 5: PAPS Assessment View */}
             {previewSubTab === 'paps' && (
               <PapsAssessmentView
                 student={students.find(s => s.id === previewStudentId) || students[0]}
-                onPapsSaved={(updatedStudent) => {
-                  setStudents(prev => prev.map(s => s.id === updatedStudent.id ? updatedStudent : s));
-                  saveStudents(students.map(s => s.id === updatedStudent.id ? updatedStudent : s));
-                  alert(`${updatedStudent.name} 학생의 PAPS 등급 및 점수가 업데이트되었습니다.`);
+                onAssessmentUpdated={(updatedStudent) => {
+                  const nextStudents = students.map(s => (s.id === updatedStudent.id ? updatedStudent : s));
+                  setStudents(nextStudents);
+                  saveStudents(nextStudents);
+                }}
+                onNavigateToExercise={(exId) => {
+                  setPreviewExerciseId(exId);
+                  setPreviewPlannedItemId(undefined);
+                  setPreviewTrackerMode('standard');
+                  setPreviewSubTab('tracker');
                 }}
               />
             )}
 
-            {/* Screen 5: Real-time Workout Tracker */}
+            {/* Screen 6: Workout Measurement & Result Input Tracker */}
             {previewSubTab === 'tracker' && (
               <WorkoutTracker
                 student={students.find(s => s.id === previewStudentId) || students[0]}
-                defaultExerciseId={previewExerciseId}
+                logs={logs}
+                preSelectedExerciseId={previewExerciseId}
+                preSelectedDate={previewTrackerDate}
+                preSelectedPlannedItemId={previewPlannedItemId}
+                preferredMode={previewTrackerMode}
                 onWorkoutCompleted={(newLog) => {
-                  setLogs(prev => [newLog, ...prev]);
-                  alert(`[교사 시뮬레이터] ${newLog.exerciseName} ${newLog.value}${newLog.unit} 운동 기록이 정상 등록되었습니다!`);
+                  setLogs(prev => [newLog, ...prev.filter(l => l.id !== newLog.id)]);
                 }}
+                onLogDeleted={(logId) => setLogs(prev => prev.filter(l => l.id !== logId))}
                 onNavigateBack={() => setPreviewSubTab('dashboard')}
               />
             )}
@@ -930,10 +956,24 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
                         {log.studentName} ({log.grade}-{log.classNum})
                       </td>
                       <td className="px-4 py-3 text-slate-200">
-                        {log.exerciseName}
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span>{log.exerciseName}</span>
+                          {log.proofPhotoDataUrl && (
+                            <button
+                              type="button"
+                              onClick={() => setPreviewPhotoLog(log)}
+                              className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 hover:bg-amber-500/25"
+                            >
+                              <Camera className="w-3 h-3" />
+                              <span>인증 사진</span>
+                            </button>
+                          )}
+                        </div>
                       </td>
                       <td className="px-4 py-3 font-mono font-bold text-[#00B4D8]">
-                        {log.value}{log.unit}
+                        {log.distanceKm !== undefined
+                          ? `${log.distanceKm}km · ${Math.floor(log.value / 60)}:${String(log.value % 60).padStart(2, '0')}`
+                          : `${log.value}${log.unit}`}
                       </td>
                       <td className="px-4 py-3 text-slate-400 max-w-xs truncate">
                         {log.notes || '-'}
@@ -1581,6 +1621,43 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
                 <Trash2 className="w-4 h-4 text-[#FF4B4B] shrink-0 ml-2" />
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Proof Photo Lightbox Modal */}
+      {previewPhotoLog && previewPhotoLog.proofPhotoDataUrl && (
+        <div
+          className="fixed inset-0 z-[110] flex items-center justify-center bg-black/85 backdrop-blur-md p-4 animate-fadeIn"
+          onClick={() => setPreviewPhotoLog(null)}
+        >
+          <div
+            className="bg-[#14213D] border border-slate-700 rounded-3xl p-5 max-w-xl w-full space-y-4 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div>
+                <h3 className="text-sm font-black text-white">
+                  {previewPhotoLog.studentName} 학생 - {previewPhotoLog.exerciseName}
+                </h3>
+                <p className="text-[11px] text-slate-400">
+                  {previewPhotoLog.dateFormatted} • {previewPhotoLog.distanceKm}km ·{' '}
+                  {Math.floor(previewPhotoLog.value / 60)}:{String(previewPhotoLog.value % 60).padStart(2, '0')}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPreviewPhotoLog(null)}
+                className="p-1.5 rounded-xl bg-[#0B132B] text-slate-400 hover:text-white"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <img
+              src={previewPhotoLog.proofPhotoDataUrl}
+              alt="학생 러닝 인증 사진"
+              className="w-full max-h-[65vh] object-contain rounded-2xl bg-[#0B132B]"
+            />
           </div>
         </div>
       )}

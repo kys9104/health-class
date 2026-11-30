@@ -57,7 +57,7 @@ export const ExerciseGuideView: React.FC<ExerciseGuideViewProps> = ({
     { id: 'medicineball', label: '메디신볼 운동', icon: CircleDot },
     { id: 'battlerope', label: '홈트 배틀로프', icon: Zap },
     { id: 'interval', label: '인터벌 훈련', icon: Zap },
-    { id: 'running', label: '러닝 & 달리기', icon: Timer },
+    { id: 'running', label: '심폐지구력 (러닝·달리기)', icon: Timer },
     { id: 'stretching', label: '유연성 스트레칭', icon: Compass },
   ];
 
@@ -90,7 +90,7 @@ export const ExerciseGuideView: React.FC<ExerciseGuideViewProps> = ({
     } else if (selectedCategory === 'interval') {
       matchCategory = ex.category === 'interval' || ex.subType === 'interval_drill';
     } else if (selectedCategory === 'running') {
-      matchCategory = ex.category === 'running' || ex.subType === 'running_drill';
+      matchCategory = ex.category === 'running' || ex.category === 'cardio' || ex.subType === 'running_drill';
     } else if (selectedCategory === 'stretching') {
       matchCategory = ex.category === 'stretching' || ex.category === 'flexibility' || ex.subType === 'flexibility_stretch';
     } else if (selectedCategory === 'plyometrics') {
@@ -295,6 +295,11 @@ export const ExerciseGuideView: React.FC<ExerciseGuideViewProps> = ({
                           홈트 배틀로프
                         </span>
                       )}
+                      {(ex.category === 'running' || ex.category === 'cardio') && (
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                          심폐지구력
+                        </span>
+                      )}
                     </div>
 
                     <div className="flex items-center gap-1.5">
@@ -413,6 +418,11 @@ export const ExerciseGuideView: React.FC<ExerciseGuideViewProps> = ({
                   {activeExerciseModal.category === 'battlerope' && (
                     <span className="text-xs font-bold text-cyan-300 px-2 py-0.5 rounded-md bg-cyan-500/20 border border-cyan-500/30">
                       홈트레이닝: 배틀로프
+                    </span>
+                  )}
+                  {(activeExerciseModal.category === 'running' || activeExerciseModal.category === 'cardio') && (
+                    <span className="text-xs font-bold text-emerald-300 px-2 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-500/30">
+                      심폐지구력
                     </span>
                   )}
                   <span className="text-xs font-bold text-amber-300 px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/30">

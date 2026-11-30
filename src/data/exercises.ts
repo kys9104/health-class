@@ -931,6 +931,72 @@ export const EXERCISE_DATABASE: ExerciseGuide[] = [
       { title: '호흡 리듬', desc: '속도가 빨라져도 2박자(흡흡-후후) 리듬을 유지합니다.', isWarning: false }
     ]
   },
+  {
+    id: 'running-interval',
+    name: '인터벌 달리기 (고강도 질주 & 회복 반복)',
+    category: 'running',
+    subType: 'running_drill',
+    targetPaps: '심폐지구력 (최대산소섭취량 VO2max & 스피드 지구력)',
+    difficulty: '중급',
+    targetMuscles: ['심폐순환계', '대퇴사두근', '햄스트링', '비복근', '둔근'],
+    description: '빠른 속도로 달리는 고강도 질주 구간과 가볍게 걷거나 조깅하는 회복 구간을 번갈아 반복하여 심폐 기능과 셔틀런 후반 지구력을 폭발적으로 향상시키는 인터벌 달리기 훈련입니다.',
+    safetyNotes: [
+      '본 훈련 시작 전 5분 이상 가벼운 조깅과 동적 스트레칭으로 근육 온도를 충분히 올립니다.',
+      '질주 구간에서 호흡이 과도하게 가빠지면 회복 구간의 걷기 속도를 늦춰 심박수를 안정시킵니다.'
+    ],
+    steps: [
+      '워밍업: 3분간 가벼운 조깅과 발목·고관절 스트레칭을 실시합니다.',
+      '질주 구간(60초): 최대 능력의 80~85% 속도로 팔을 힘차게 흔들며 빠르게 달립니다.',
+      '회복 구간(60초): 완전히 멈추지 않고 천천히 걷거나 아주 느린 조깅으로 호흡을 가다듬습니다.',
+      '질주 + 회복 1세트를 총 6~8세트 반복한 뒤 3분간 쿨다운 걷기로 마무리합니다.'
+    ],
+    recommendedRepsOrTime: '1분 질주 + 1분 회복 x 6~8세트 (약 15분)',
+    mode: 'timer',
+    defaultGoal: 900,
+    unit: '초',
+    iconName: 'Zap',
+    guideAnimationType: 'run',
+    calorieBurnPerMin: 14,
+    imageUrl: 'https://images.unsplash.com/photo-1552674605-db6ffd4facb5?w=800&auto=format&fit=crop&q=80',
+    keyPoints: ['질주·회복 시간 엄수', '완전 정지 금지(움직이며 회복)', '일정한 리듬 호흡'],
+    checkpoints: [
+      { title: '보폭보다 피치', desc: '질주 시 억지로 보폭을 넓히기보다 발 구름 회전수를 빠르게 유지합니다.', isWarning: false },
+      { title: '초반 과속 주의', desc: '1~2세트부터 전력 질주하면 후반 세트를 완주하기 어렵습니다.', isWarning: true }
+    ]
+  },
+  {
+    id: 'cardio-15m-run',
+    name: '15m 달리기 (15M 왕복 달리기)',
+    category: 'cardio',
+    subType: 'running_drill',
+    targetPaps: '심폐지구력 & 민첩성 (15m 구간 반복 왕복)',
+    difficulty: '초급',
+    targetMuscles: ['심폐순환계', '대퇴사두근', '종아리 비복근', '발목 안정근'],
+    description: '15m 거리의 두 라인 사이를 일정한 리듬으로 왕복하며 달리는 심폐지구력·민첩성 훈련으로, 실내 체육관이나 좁은 운동장에서도 20m 셔틀런 대비 감속과 방향 전환 능력을 효과적으로 기를 수 있습니다.',
+    safetyNotes: [
+      '라인을 밟고 방향을 전환할 때 미끄러지지 않도록 접지력이 좋은 운동화를 착용합니다.',
+      '턴 동작 시 상체를 너무 세우지 말고 무릎을 살짝 굽혀 무게중심을 낮춥니다.'
+    ],
+    steps: [
+      '15m 간격으로 출발선과 반환선(콘 또는 라인)을 설정합니다.',
+      '출발 신호와 함께 반대편 15m 선을 향해 리듬감 있게 달립니다.',
+      '반환선에서 한 발을 정확히 디딘 후 몸을 낮춰 즉시 반대 방향으로 가속합니다.',
+      '일정한 페이스 또는 20m 셔틀런 음원에 맞춰 목표 횟수를 완주합니다.'
+    ],
+    recommendedRepsOrTime: '20~40회 왕복 x 2~3세트',
+    mode: 'counter',
+    defaultGoal: 40,
+    unit: '회',
+    iconName: 'Activity',
+    guideAnimationType: 'shuttle-run',
+    calorieBurnPerMin: 12,
+    imageUrl: 'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=800&auto=format&fit=crop&q=80',
+    keyPoints: ['15m 구간 정확한 터치', '낮은 무게중심 방향 전환', '일정한 호흡 페이스'],
+    checkpoints: [
+      { title: '안정적인 감속·가속', desc: '반환선 2m 전부터 보폭을 좁혀 빠르게 방향을 바꿉니다.', isWarning: false },
+      { title: '무릎 비틀림 주의', desc: '발끝과 무릎 방향을 일치시켜 턴 동작을 수행합니다.', isWarning: true }
+    ]
+  },
 
   // =========================================================================
   // 6. [인터벌 훈련 가이드] (High Intensity & Interval Training Guides)

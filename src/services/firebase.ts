@@ -122,7 +122,8 @@ export async function saveWorkoutLogToFirebase(log: WorkoutLog): Promise<boolean
   if (isQuotaExceededFlag) return false;
   try {
     const docRef = doc(db, 'workoutLogs', log.id);
-    await setDoc(docRef, { ...log, syncedToFirebase: true });
+    const cleaned = JSON.parse(JSON.stringify({ ...log, syncedToFirebase: true }));
+    await setDoc(docRef, cleaned);
     return true;
   } catch (err) {
     handleFirestoreError(err, 'saveWorkoutLog');
@@ -271,7 +272,8 @@ export async function saveWorkoutPlanToFirebase(plan: StudentWorkoutPlan): Promi
   if (isQuotaExceededFlag) return false;
   try {
     const docRef = doc(db, 'workoutPlans', plan.studentId);
-    await setDoc(docRef, plan);
+    const cleaned = JSON.parse(JSON.stringify(plan));
+    await setDoc(docRef, cleaned);
     return true;
   } catch (err) {
     handleFirestoreError(err, 'saveWorkoutPlan');

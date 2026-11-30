@@ -74,16 +74,24 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               onClick={() => onNavigateTab('plan')}
               className="bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 text-slate-950 font-black px-4 py-3 rounded-2xl shadow-xl shadow-emerald-500/20 flex items-center justify-center gap-2 text-xs transition touch-press-scale"
             >
-              <Dumbbell className="w-4 h-4" />
-              <span>체력 운동 계획 & 카운터</span>
+              <Calendar className="w-4 h-4" />
+              <span>운동 계획 수립</span>
+            </button>
+            <button
+              id="dashboard-workout-tracker-btn"
+              onClick={() => onNavigateTab('tracker')}
+              className="bg-gradient-to-r from-[#00B4D8] to-[#0096c7] hover:from-[#00B4D8]/90 text-[#0B132B] font-black px-4 py-3 rounded-2xl shadow-xl shadow-[#00B4D8]/20 flex items-center justify-center gap-2 text-xs transition touch-press-scale"
+            >
+              <Timer className="w-4 h-4" />
+              <span>운동 측정·결과 입력</span>
             </button>
             <button
               id="dashboard-inbody-btn"
               onClick={() => onNavigateTab('inbody')}
-              className="bg-gradient-to-r from-[#00B4D8] to-[#0096c7] hover:from-[#00B4D8]/90 text-[#0B132B] font-black px-4 py-3 rounded-2xl shadow-xl shadow-[#00B4D8]/20 flex items-center justify-center gap-2 text-xs transition touch-press-scale"
+              className="bg-[#0B132B] hover:bg-slate-800 border border-[#00B4D8]/40 text-[#00B4D8] font-black px-4 py-3 rounded-2xl shadow-lg flex items-center justify-center gap-2 text-xs transition touch-press-scale"
             >
               <Scale className="w-4 h-4" />
-              <span>인바디 검사 & 변화 추이</span>
+              <span>인바디 검사지</span>
             </button>
           </div>
         </div>

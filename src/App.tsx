@@ -14,7 +14,8 @@ import {
   isTeacherAuthenticated, 
   setTeacherAuthenticated,
   syncAllWithFirebase,
-  sortStudentsNumerically
+  sortStudentsNumerically,
+  REMOVED_LEGACY_STUDENT_IDS
 } from './services/dataService';
 import { subscribeToFirebaseCollections } from './services/firebase';
 import { Navbar } from './components/Navbar';
@@ -39,7 +40,12 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<string>('dashboard');
   const [isTeacherMode, setIsTeacherMode] = useState<boolean>(false);
   const [showTeacherLoginModal, setShowTeacherLoginModal] = useState<boolean>(false);
-  const [selectedExerciseForTracker, setSelectedExerciseForTracker] = useState<string | undefined>(undefined);
+  const [trackerPrefill, setTrackerPrefill] = useState<{
+    exerciseId?: string;
+    date?: string;
+    plannedItemId?: string;
+    preferredMode?: 'result-input' | 'standard' | 'running-gps';
+  } | undefined>(undefined);
   const [isFirebaseConnected, setIsFirebaseConnected] = useState<boolean>(true);
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
 
@@ -105,7 +111,9 @@ export default function App() {
       },
       onStudentsChange: (remoteStudents) => {
         if (!remoteStudents || remoteStudents.length === 0) return;
-        const sorted = sortStudentsNumerically(remoteStudents);
+        const filteredRemote = remoteStudents.filter(s => !REMOVED_LEGACY_STUDENT_IDS.has(s.id));
+        if (filteredRemote.length === 0) return;
+        const sorted = sortStudentsNumerically(filteredRemote);
         setStudents(sorted);
         saveStudents(sorted);
       },
@@ -168,7 +176,7 @@ export default function App() {
 
   // Callback when a workout is completed in tracker or plan
   const handleWorkoutCompleted = (newLog: WorkoutLog) => {
-    setLogs(prev => [newLog, ...prev]);
+    setLogs(prev => [newLog, ...prev.filter(l => l.id !== newLog.id)]);
     setInbodyRecords(getStoredInBodyRecords());
     setWorkoutPlans(getStoredWorkoutPlans());
   };
@@ -182,7 +190,10 @@ export default function App() {
 
   // Callback to jump to tracker from guide or paps
   const handleStartExerciseTracker = (exerciseId: string) => {
-    setSelectedExerciseForTracker(exerciseId);
+    setTrackerPrefill({
+      exerciseId,
+      preferredMode: exerciseId === 'running-gps-tracker' || exerciseId.startsWith('running-') ? 'running-gps' : 'standard',
+    });
     setActiveTab('tracker');
   };
 
@@ -194,7 +205,7 @@ export default function App() {
         setActiveTab={setActiveTab}
         activeStudent={currentActiveStudent}
         students={students}
-        onSwitchStudent={handleStudentSwitch}
+        onSelectStudent={handleStudentSwitch}
         onLogout={handleLogout}
         onOpenTeacherMode={handleOpenTeacherPortal}
         isTeacherMode={isTeacherMode}
@@ -229,7 +240,11 @@ export default function App() {
                 student={currentActiveStudent}
                 logs={logs}
                 onNavigateTab={(tab, param) => {
-                  if (param) setSelectedExerciseForTracker(param);
+                  if (param) {
+                    setTrackerPrefill({ exerciseId: param });
+                  } else if (tab === 'tracker') {
+                    setTrackerPrefill({ preferredMode: 'result-input' });
+                  }
                   setActiveTab(tab);
                 }}
               />
@@ -238,8 +253,16 @@ export default function App() {
             {activeTab === 'plan' && (
               <WorkoutPlanDashboard
                 student={currentActiveStudent}
-                onWorkoutCompleted={handleWorkoutCompleted}
                 onNavigateToGuide={() => setActiveTab('guide')}
+                onNavigateToTracker={(opts) => {
+                  setTrackerPrefill({
+                    exerciseId: opts?.exerciseId,
+                    date: opts?.date,
+                    plannedItemId: opts?.plannedItemId,
+                    preferredMode: opts?.preferredMode || 'result-input',
+                  });
+                  setActiveTab('tracker');
+                }}
               />
             )}
 
@@ -253,8 +276,13 @@ export default function App() {
             {activeTab === 'tracker' && (
               <WorkoutTracker
                 student={currentActiveStudent}
-                preSelectedExerciseId={selectedExerciseForTracker}
+                logs={logs}
+                preSelectedExerciseId={trackerPrefill?.exerciseId}
+                preSelectedDate={trackerPrefill?.date}
+                preSelectedPlannedItemId={trackerPrefill?.plannedItemId}
+                preferredMode={trackerPrefill?.preferredMode}
                 onWorkoutCompleted={handleWorkoutCompleted}
+                onLogDeleted={(logId) => setLogs(prev => prev.filter(l => l.id !== logId))}
               />
             )}
 

@@ -34,33 +34,35 @@ const STORAGE_KEYS = {
   TEACHER_AUTH: 'health_fitness_teacher_auth_shinan_v2',
 };
 
-// 신안해양과학고등학교 전체 학생 명단 (총 69명, 초기 PIN: 0000, 모든 예시 기록 제거 완료)
+export function getLocalDateString(date: Date = new Date()): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+// 기존 명단 중 제외된 학생 ID 목록 (로컬/Firebase 동기화 시 자동 필터링)
+export const REMOVED_LEGACY_STUDENT_IDS = new Set<string>([
+  'H-1-1-01-곽승준', 'H-1-1-02-김건우', 'H-1-1-04-김현지', 'H-1-1-05-명지호',
+  'H-1-1-07-박주영', 'H-1-1-09-백호', 'H-1-1-11-송현우', 'H-1-1-13-이관훈',
+  'H-1-1-16-이예준', 'H-1-1-17-임솔지', 'H-1-1-18-장범석', 'H-1-1-19-정찬주',
+  'H-1-1-20-조희우',
+  'H-1-2-01-강성수', 'H-1-2-03-김보현', 'H-1-2-04-김예준', 'H-1-2-06-박이한',
+  'H-1-2-07-박해일', 'H-1-2-08-백승광', 'H-1-2-09-백현주', 'H-1-2-10-신예영',
+  'H-1-2-11-윤호현', 'H-1-2-12-이진우', 'H-1-2-13-이진주', 'H-1-2-14-이진혁',
+  'H-1-2-15-이채아', 'H-1-2-16-정솔비', 'H-1-2-17-조하얀', 'H-1-2-18-주단비',
+  'H-1-2-19-최우진',
+  'H-2-1-02-고아영', 'H-2-1-03-김서윤', 'H-2-1-06-김예찬', 'H-2-1-14-정서연',
+  'H-2-1-15-주시은', 'H-2-1-16-주혜진', 'H-2-1-17-한주아', 'H-2-1-18-한준범',
+  'H-2-2-03-김승민', 'H-2-2-05-문경원', 'H-2-2-06-문대호', 'H-2-2-07-박대성',
+  'H-2-2-08-박찬수', 'H-2-2-09-승주빈', 'H-2-2-10-유동준', 'H-2-2-11-이민서',
+  'H-2-2-12-이태형', 'H-2-2-13-장성효', 'H-2-2-14-진재원', 'H-2-2-15-최가은',
+  'H-2-2-16-최지윤', 'H-2-2-17-하태민',
+]);
+
+// 신안해양과학고등학교 학생 명단 (총 17명, 초기 PIN: 0000)
 const INITIAL_DEMO_STUDENTS: Student[] = [
-  // ================= 1학년 1반 (19명) =================
-  {
-    id: 'H-1-1-01-곽승준',
-    schoolType: 'high',
-    grade: 1,
-    classNum: 1,
-    number: 1,
-    name: '곽승준',
-    gender: 'M',
-    pin: '0000',
-    isInitialPin: true,
-    createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
-  },
-  {
-    id: 'H-1-1-02-김건우',
-    schoolType: 'high',
-    grade: 1,
-    classNum: 1,
-    number: 2,
-    name: '김건우',
-    gender: 'M',
-    pin: '0000',
-    isInitialPin: true,
-    createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
-  },
+  // ================= 1학년 1반 (6명) =================
   {
     id: 'H-1-1-03-김준성',
     schoolType: 'high',
@@ -68,67 +70,6 @@ const INITIAL_DEMO_STUDENTS: Student[] = [
     classNum: 1,
     number: 3,
     name: '김준성',
-    gender: 'M',
-    pin: '0000',
-    isInitialPin: true,
-    createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
-  },
-  {
-    id: 'H-1-1-04-김현지',
-    schoolType: 'high',
-    grade: 1,
-    classNum: 1,
-    number: 4,
-    name: '김현지',
-    gender: 'F',
-    pin: '0000',
-    isInitialPin: true,
-    paps: {
-      updatedAt: new Date(Date.now() - 86400000 * 3).toISOString(),
-      cardioType: 'shuttleRun',
-      cardioValue: 45,
-      cardioGrade: 1,
-      cardioScore: 20,
-      strengthType: 'curlUp',
-      strengthValue: 42,
-      strengthGrade: 1,
-      strengthScore: 20,
-      flexibilityValue: 21.5,
-      flexibilityGrade: 1,
-      flexibilityScore: 20,
-      powerType: 'standingJump',
-      powerValue: 185,
-      powerGrade: 1,
-      powerScore: 20,
-      height: 163,
-      weight: 52,
-      bmi: 19.6,
-      bmiGrade: 1,
-      bmiScore: 20,
-      totalScore: 100,
-      totalGrade: 1,
-    },
-    createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
-  },
-  {
-    id: 'H-1-1-05-명지호',
-    schoolType: 'high',
-    grade: 1,
-    classNum: 1,
-    number: 5,
-    name: '명지호',
-    gender: 'M',
-    pin: '0000',
-    isInitialPin: true,
-    createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
-  },
-  {
-    id: 'H-1-1-07-박주영',
-    schoolType: 'high',
-    grade: 1,
-    classNum: 1,
-    number: 7,
-    name: '박주영',
     gender: 'M',
     pin: '0000',
     isInitialPin: true,
@@ -147,36 +88,12 @@ const INITIAL_DEMO_STUDENTS: Student[] = [
     createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
   },
   {
-    id: 'H-1-1-09-백호',
-    schoolType: 'high',
-    grade: 1,
-    classNum: 1,
-    number: 9,
-    name: '백호',
-    gender: 'M',
-    pin: '0000',
-    isInitialPin: true,
-    createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
-  },
-  {
     id: 'H-1-1-10-선준혁',
     schoolType: 'high',
     grade: 1,
     classNum: 1,
     number: 10,
     name: '선준혁',
-    gender: 'M',
-    pin: '0000',
-    isInitialPin: true,
-    createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
-  },
-  {
-    id: 'H-1-1-11-송현우',
-    schoolType: 'high',
-    grade: 1,
-    classNum: 1,
-    number: 11,
-    name: '송현우',
     gender: 'M',
     pin: '0000',
     isInitialPin: true,
@@ -195,84 +112,12 @@ const INITIAL_DEMO_STUDENTS: Student[] = [
     createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
   },
   {
-    id: 'H-1-1-13-이관훈',
-    schoolType: 'high',
-    grade: 1,
-    classNum: 1,
-    number: 13,
-    name: '이관훈',
-    gender: 'M',
-    pin: '0000',
-    isInitialPin: true,
-    createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
-  },
-  {
     id: 'H-1-1-14-이민수',
     schoolType: 'high',
     grade: 1,
     classNum: 1,
     number: 14,
     name: '이민수',
-    gender: 'M',
-    pin: '0000',
-    isInitialPin: true,
-    createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
-  },
-  {
-    id: 'H-1-1-16-이예준',
-    schoolType: 'high',
-    grade: 1,
-    classNum: 1,
-    number: 16,
-    name: '이예준',
-    gender: 'M',
-    pin: '0000',
-    isInitialPin: true,
-    createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
-  },
-  {
-    id: 'H-1-1-17-임솔지',
-    schoolType: 'high',
-    grade: 1,
-    classNum: 1,
-    number: 17,
-    name: '임솔지',
-    gender: 'F',
-    pin: '0000',
-    isInitialPin: true,
-    createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
-  },
-  {
-    id: 'H-1-1-18-장범석',
-    schoolType: 'high',
-    grade: 1,
-    classNum: 1,
-    number: 18,
-    name: '장범석',
-    gender: 'M',
-    pin: '0000',
-    isInitialPin: true,
-    createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
-  },
-  {
-    id: 'H-1-1-19-정찬주',
-    schoolType: 'high',
-    grade: 1,
-    classNum: 1,
-    number: 19,
-    name: '정찬주',
-    gender: 'M',
-    pin: '0000',
-    isInitialPin: true,
-    createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
-  },
-  {
-    id: 'H-1-1-20-조희우',
-    schoolType: 'high',
-    grade: 1,
-    classNum: 1,
-    number: 20,
-    name: '조희우',
     gender: 'M',
     pin: '0000',
     isInitialPin: true,
@@ -291,68 +136,7 @@ const INITIAL_DEMO_STUDENTS: Student[] = [
     createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
   },
 
-  // ================= 1학년 2반 (18명) =================
-  {
-    id: 'H-1-2-01-강성수',
-    schoolType: 'high',
-    grade: 1,
-    classNum: 2,
-    number: 1,
-    name: '강성수',
-    gender: 'M',
-    pin: '0000',
-    isInitialPin: true,
-    paps: {
-      updatedAt: new Date(Date.now() - 86400000 * 2).toISOString(),
-      cardioType: 'shuttleRun',
-      cardioValue: 62,
-      cardioGrade: 2,
-      cardioScore: 16,
-      strengthType: 'curlUp',
-      strengthValue: 52,
-      strengthGrade: 2,
-      strengthScore: 16,
-      flexibilityValue: 15.0,
-      flexibilityGrade: 2,
-      flexibilityScore: 16,
-      powerType: 'standingJump',
-      powerValue: 220,
-      powerGrade: 2,
-      powerScore: 16,
-      height: 171,
-      weight: 63,
-      bmi: 21.5,
-      bmiGrade: 1,
-      bmiScore: 20,
-      totalScore: 84,
-      totalGrade: 1,
-    },
-    createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
-  },
-  {
-    id: 'H-1-2-03-김보현',
-    schoolType: 'high',
-    grade: 1,
-    classNum: 2,
-    number: 3,
-    name: '김보현',
-    gender: 'M',
-    pin: '0000',
-    isInitialPin: true,
-    createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
-  },
-  {
-    id: 'H-1-2-04-김예준',
-    schoolType: 'high',
-    grade: 1,
-    classNum: 2,
-    number: 4,
-    name: '김예준',
-    gender: 'M',
-    pin: '0000',
-    isInitialPin: true,
-    createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
-  },
+  // ================= 1학년 2반 (1명) =================
   {
     id: 'H-1-2-05-문경호',
     schoolType: 'high',
@@ -365,176 +149,8 @@ const INITIAL_DEMO_STUDENTS: Student[] = [
     isInitialPin: true,
     createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
   },
-  {
-    id: 'H-1-2-06-박이한',
-    schoolType: 'high',
-    grade: 1,
-    classNum: 2,
-    number: 6,
-    name: '박이한',
-    gender: 'M',
-    pin: '0000',
-    isInitialPin: true,
-    createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
-  },
-  {
-    id: 'H-1-2-07-박해일',
-    schoolType: 'high',
-    grade: 1,
-    classNum: 2,
-    number: 7,
-    name: '박해일',
-    gender: 'M',
-    pin: '0000',
-    isInitialPin: true,
-    createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
-  },
-  {
-    id: 'H-1-2-08-백승광',
-    schoolType: 'high',
-    grade: 1,
-    classNum: 2,
-    number: 8,
-    name: '백승광',
-    gender: 'M',
-    pin: '0000',
-    isInitialPin: true,
-    createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
-  },
-  {
-    id: 'H-1-2-09-백현주',
-    schoolType: 'high',
-    grade: 1,
-    classNum: 2,
-    number: 9,
-    name: '백현주',
-    gender: 'F',
-    pin: '0000',
-    isInitialPin: true,
-    createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
-  },
-  {
-    id: 'H-1-2-10-신예영',
-    schoolType: 'high',
-    grade: 1,
-    classNum: 2,
-    number: 10,
-    name: '신예영',
-    gender: 'F',
-    pin: '0000',
-    isInitialPin: true,
-    createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
-  },
-  {
-    id: 'H-1-2-11-윤호현',
-    schoolType: 'high',
-    grade: 1,
-    classNum: 2,
-    number: 11,
-    name: '윤호현',
-    gender: 'M',
-    pin: '0000',
-    isInitialPin: true,
-    createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
-  },
-  {
-    id: 'H-1-2-12-이진우',
-    schoolType: 'high',
-    grade: 1,
-    classNum: 2,
-    number: 12,
-    name: '이진우',
-    gender: 'M',
-    pin: '0000',
-    isInitialPin: true,
-    createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
-  },
-  {
-    id: 'H-1-2-13-이진주',
-    schoolType: 'high',
-    grade: 1,
-    classNum: 2,
-    number: 13,
-    name: '이진주',
-    gender: 'F',
-    pin: '0000',
-    isInitialPin: true,
-    createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
-  },
-  {
-    id: 'H-1-2-14-이진혁',
-    schoolType: 'high',
-    grade: 1,
-    classNum: 2,
-    number: 14,
-    name: '이진혁',
-    gender: 'M',
-    pin: '0000',
-    isInitialPin: true,
-    createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
-  },
-  {
-    id: 'H-1-2-15-이채아',
-    schoolType: 'high',
-    grade: 1,
-    classNum: 2,
-    number: 15,
-    name: '이채아',
-    gender: 'F',
-    pin: '0000',
-    isInitialPin: true,
-    createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
-  },
-  {
-    id: 'H-1-2-16-정솔비',
-    schoolType: 'high',
-    grade: 1,
-    classNum: 2,
-    number: 16,
-    name: '정솔비',
-    gender: 'F',
-    pin: '0000',
-    isInitialPin: true,
-    createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
-  },
-  {
-    id: 'H-1-2-17-조하얀',
-    schoolType: 'high',
-    grade: 1,
-    classNum: 2,
-    number: 17,
-    name: '조하얀',
-    gender: 'F',
-    pin: '0000',
-    isInitialPin: true,
-    createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
-  },
-  {
-    id: 'H-1-2-18-주단비',
-    schoolType: 'high',
-    grade: 1,
-    classNum: 2,
-    number: 18,
-    name: '주단비',
-    gender: 'F',
-    pin: '0000',
-    isInitialPin: true,
-    createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
-  },
-  {
-    id: 'H-1-2-19-최우진',
-    schoolType: 'high',
-    grade: 1,
-    classNum: 2,
-    number: 19,
-    name: '최우진',
-    gender: 'M',
-    pin: '0000',
-    isInitialPin: true,
-    createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
-  },
 
-  // ================= 2학년 1반 (17명) =================
+  // ================= 2학년 1반 (9명) =================
   {
     id: 'H-2-1-01-강성률',
     schoolType: 'high',
@@ -543,80 +159,6 @@ const INITIAL_DEMO_STUDENTS: Student[] = [
     number: 1,
     name: '강성률',
     gender: 'M',
-    pin: '0000',
-    isInitialPin: true,
-    paps: {
-      updatedAt: new Date(Date.now() - 86400000 * 6).toISOString(),
-      cardioType: 'shuttleRun',
-      cardioValue: 75,
-      cardioGrade: 1,
-      cardioScore: 20,
-      strengthType: 'curlUp',
-      strengthValue: 62,
-      strengthGrade: 1,
-      strengthScore: 20,
-      flexibilityValue: 18.0,
-      flexibilityGrade: 1,
-      flexibilityScore: 20,
-      powerType: 'standingJump',
-      powerValue: 238,
-      powerGrade: 1,
-      powerScore: 20,
-      height: 176,
-      weight: 68,
-      bmi: 21.9,
-      bmiGrade: 1,
-      bmiScore: 20,
-      totalScore: 100,
-      totalGrade: 1,
-    },
-    createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
-  },
-  {
-    id: 'H-2-1-02-고아영',
-    schoolType: 'high',
-    grade: 2,
-    classNum: 1,
-    number: 2,
-    name: '고아영',
-    gender: 'F',
-    pin: '0000',
-    isInitialPin: true,
-    paps: {
-      updatedAt: new Date(Date.now() - 86400000 * 4).toISOString(),
-      cardioType: 'shuttleRun',
-      cardioValue: 48,
-      cardioGrade: 1,
-      cardioScore: 20,
-      strengthType: 'curlUp',
-      strengthValue: 45,
-      strengthGrade: 1,
-      strengthScore: 20,
-      flexibilityValue: 22.0,
-      flexibilityGrade: 1,
-      flexibilityScore: 20,
-      powerType: 'standingJump',
-      powerValue: 188,
-      powerGrade: 1,
-      powerScore: 20,
-      height: 164,
-      weight: 51,
-      bmi: 18.9,
-      bmiGrade: 1,
-      bmiScore: 20,
-      totalScore: 100,
-      totalGrade: 1,
-    },
-    createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
-  },
-  {
-    id: 'H-2-1-03-김서윤',
-    schoolType: 'high',
-    grade: 2,
-    classNum: 1,
-    number: 3,
-    name: '김서윤',
-    gender: 'F',
     pin: '0000',
     isInitialPin: true,
     createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
@@ -640,18 +182,6 @@ const INITIAL_DEMO_STUDENTS: Student[] = [
     classNum: 1,
     number: 5,
     name: '김승준',
-    gender: 'M',
-    pin: '0000',
-    isInitialPin: true,
-    createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
-  },
-  {
-    id: 'H-2-1-06-김예찬',
-    schoolType: 'high',
-    grade: 2,
-    classNum: 1,
-    number: 6,
-    name: '김예찬',
     gender: 'M',
     pin: '0000',
     isInitialPin: true,
@@ -729,68 +259,8 @@ const INITIAL_DEMO_STUDENTS: Student[] = [
     isInitialPin: true,
     createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
   },
-  {
-    id: 'H-2-1-14-정서연',
-    schoolType: 'high',
-    grade: 2,
-    classNum: 1,
-    number: 14,
-    name: '정서연',
-    gender: 'F',
-    pin: '0000',
-    isInitialPin: true,
-    createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
-  },
-  {
-    id: 'H-2-1-15-주시은',
-    schoolType: 'high',
-    grade: 2,
-    classNum: 1,
-    number: 15,
-    name: '주시은',
-    gender: 'F',
-    pin: '0000',
-    isInitialPin: true,
-    createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
-  },
-  {
-    id: 'H-2-1-16-주혜진',
-    schoolType: 'high',
-    grade: 2,
-    classNum: 1,
-    number: 16,
-    name: '주혜진',
-    gender: 'F',
-    pin: '0000',
-    isInitialPin: true,
-    createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
-  },
-  {
-    id: 'H-2-1-17-한주아',
-    schoolType: 'high',
-    grade: 2,
-    classNum: 1,
-    number: 17,
-    name: '한주아',
-    gender: 'F',
-    pin: '0000',
-    isInitialPin: true,
-    createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
-  },
-  {
-    id: 'H-2-1-18-한준범',
-    schoolType: 'high',
-    grade: 2,
-    classNum: 1,
-    number: 18,
-    name: '한준범',
-    gender: 'M',
-    pin: '0000',
-    isInitialPin: true,
-    createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
-  },
 
-  // ================= 2학년 2반 (15명) =================
+  // ================= 2학년 2반 (1명) =================
   {
     id: 'H-2-2-02-김대륜',
     schoolType: 'high',
@@ -798,199 +268,6 @@ const INITIAL_DEMO_STUDENTS: Student[] = [
     classNum: 2,
     number: 2,
     name: '김대륜',
-    gender: 'M',
-    pin: '0000',
-    isInitialPin: true,
-    paps: {
-      updatedAt: new Date(Date.now() - 86400000 * 2).toISOString(),
-      cardioType: 'shuttleRun',
-      cardioValue: 65,
-      cardioGrade: 2,
-      cardioScore: 16,
-      strengthType: 'curlUp',
-      strengthValue: 55,
-      strengthGrade: 2,
-      strengthScore: 16,
-      flexibilityValue: 16.0,
-      flexibilityGrade: 2,
-      flexibilityScore: 16,
-      powerType: 'standingJump',
-      powerValue: 228,
-      powerGrade: 1,
-      powerScore: 20,
-      height: 175,
-      weight: 66,
-      bmi: 21.5,
-      bmiGrade: 1,
-      bmiScore: 20,
-      totalScore: 88,
-      totalGrade: 1,
-    },
-    createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
-  },
-  {
-    id: 'H-2-2-03-김승민',
-    schoolType: 'high',
-    grade: 2,
-    classNum: 2,
-    number: 3,
-    name: '김승민',
-    gender: 'M',
-    pin: '0000',
-    isInitialPin: true,
-    createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
-  },
-  {
-    id: 'H-2-2-05-문경원',
-    schoolType: 'high',
-    grade: 2,
-    classNum: 2,
-    number: 5,
-    name: '문경원',
-    gender: 'M',
-    pin: '0000',
-    isInitialPin: true,
-    createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
-  },
-  {
-    id: 'H-2-2-06-문대호',
-    schoolType: 'high',
-    grade: 2,
-    classNum: 2,
-    number: 6,
-    name: '문대호',
-    gender: 'M',
-    pin: '0000',
-    isInitialPin: true,
-    createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
-  },
-  {
-    id: 'H-2-2-07-박대성',
-    schoolType: 'high',
-    grade: 2,
-    classNum: 2,
-    number: 7,
-    name: '박대성',
-    gender: 'M',
-    pin: '0000',
-    isInitialPin: true,
-    createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
-  },
-  {
-    id: 'H-2-2-08-박찬수',
-    schoolType: 'high',
-    grade: 2,
-    classNum: 2,
-    number: 8,
-    name: '박찬수',
-    gender: 'M',
-    pin: '0000',
-    isInitialPin: true,
-    createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
-  },
-  {
-    id: 'H-2-2-09-승주빈',
-    schoolType: 'high',
-    grade: 2,
-    classNum: 2,
-    number: 9,
-    name: '승주빈',
-    gender: 'M',
-    pin: '0000',
-    isInitialPin: true,
-    createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
-  },
-  {
-    id: 'H-2-2-10-유동준',
-    schoolType: 'high',
-    grade: 2,
-    classNum: 2,
-    number: 10,
-    name: '유동준',
-    gender: 'M',
-    pin: '0000',
-    isInitialPin: true,
-    createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
-  },
-  {
-    id: 'H-2-2-11-이민서',
-    schoolType: 'high',
-    grade: 2,
-    classNum: 2,
-    number: 11,
-    name: '이민서',
-    gender: 'F',
-    pin: '0000',
-    isInitialPin: true,
-    createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
-  },
-  {
-    id: 'H-2-2-12-이태형',
-    schoolType: 'high',
-    grade: 2,
-    classNum: 2,
-    number: 12,
-    name: '이태형',
-    gender: 'M',
-    pin: '0000',
-    isInitialPin: true,
-    createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
-  },
-  {
-    id: 'H-2-2-13-장성효',
-    schoolType: 'high',
-    grade: 2,
-    classNum: 2,
-    number: 13,
-    name: '장성효',
-    gender: 'M',
-    pin: '0000',
-    isInitialPin: true,
-    createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
-  },
-  {
-    id: 'H-2-2-14-진재원',
-    schoolType: 'high',
-    grade: 2,
-    classNum: 2,
-    number: 14,
-    name: '진재원',
-    gender: 'M',
-    pin: '0000',
-    isInitialPin: true,
-    createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
-  },
-  {
-    id: 'H-2-2-15-최가은',
-    schoolType: 'high',
-    grade: 2,
-    classNum: 2,
-    number: 15,
-    name: '최가은',
-    gender: 'F',
-    pin: '0000',
-    isInitialPin: true,
-    createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
-  },
-  {
-    id: 'H-2-2-16-최지윤',
-    schoolType: 'high',
-    grade: 2,
-    classNum: 2,
-    number: 16,
-    name: '최지윤',
-    gender: 'F',
-    pin: '0000',
-    isInitialPin: true,
-    createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
-  },
-  {
-    id: 'H-2-2-17-하태민',
-    schoolType: 'high',
-    grade: 2,
-    classNum: 2,
-    number: 17,
-    name: '하태민',
     gender: 'M',
     pin: '0000',
     isInitialPin: true,
@@ -1074,18 +351,24 @@ export function getStoredStudents(): Student[] {
       return sorted;
     }
     const parsed: Student[] = JSON.parse(raw);
-    // Cleanup any legacy demo paps data from 곽승준 or 김건우
-    let cleaned = false;
-    parsed.forEach(s => {
-      if (s.paps && ((s.id.includes('곽승준') && s.paps.totalScore === 100) || (s.id.includes('김건우') && s.paps.totalScore === 84))) {
-        delete s.paps;
-        cleaned = true;
+    // Filter out legacy removed students & ensure active roster stays clean
+    const filtered = parsed.filter(s => !REMOVED_LEGACY_STUDENT_IDS.has(s.id));
+    let changed = filtered.length !== parsed.length;
+
+    // Ensure all 17 core roster students exist if somehow missing from an old snapshot
+    const existingIds = new Set(filtered.map(s => s.id));
+    INITIAL_DEMO_STUDENTS.forEach(coreStudent => {
+      if (!existingIds.has(coreStudent.id)) {
+        filtered.push(coreStudent);
+        changed = true;
       }
     });
-    if (cleaned) {
-      localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(parsed));
+
+    const sorted = sortStudentsNumerically(filtered);
+    if (changed) {
+      localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(sorted));
     }
-    return sortStudentsNumerically(parsed);
+    return sorted;
   } catch {
     return sortStudentsNumerically(INITIAL_DEMO_STUDENTS);
   }
@@ -1280,13 +563,24 @@ export function saveWorkoutLogs(logs: WorkoutLog[]): void {
   localStorage.setItem(STORAGE_KEYS.WORKOUT_LOGS, JSON.stringify(logs));
 }
 
-export async function addWorkoutLog(logInput: Omit<WorkoutLog, 'id' | 'timestamp' | 'dateFormatted'>): Promise<WorkoutLog> {
+export async function addWorkoutLog(
+  logInput: Omit<WorkoutLog, 'id' | 'timestamp' | 'dateFormatted'> & {
+    dateFormatted?: string;
+    timestamp?: string;
+  }
+): Promise<WorkoutLog> {
   const now = new Date();
+  const todayStr = getLocalDateString(now);
+  const chosenDate = logInput.dateFormatted || todayStr;
+  const chosenTimestamp =
+    logInput.timestamp ||
+    (chosenDate === todayStr ? now.toISOString() : `${chosenDate}T12:00:00.000Z`);
+
   const log: WorkoutLog = {
     ...logInput,
     id: `log-${Date.now()}-${Math.random().toString(36).substr(2, 6)}`,
-    timestamp: now.toISOString(),
-    dateFormatted: now.toISOString().split('T')[0],
+    timestamp: chosenTimestamp,
+    dateFormatted: chosenDate,
     syncedToFirebase: false,
     syncedToGAS: false,
   };
@@ -1554,6 +848,88 @@ export async function completePlannedExercise(
   return { log, updatedPlan: plan };
 }
 
+export function isDistanceTimeRunningExercise(exerciseId?: string): boolean {
+  return exerciseId === 'running-gps-tracker' || exerciseId === 'running-tempo-run-buildup';
+}
+
+export async function recordPlannedExerciseResult(
+  student: Student,
+  plannedExerciseId: string,
+  setsCompleted: number,
+  totalValue: number,
+  dateFormatted: string,
+  notes?: string,
+  extra?: {
+    distanceKm?: number;
+    proofPhotoDataUrl?: string;
+    proofPhotoName?: string;
+  }
+): Promise<{ log: WorkoutLog; updatedPlan: StudentWorkoutPlan } | null> {
+  const plan = getStudentWorkoutPlan(student);
+  if (!plan) return null;
+
+  const itemIndex = plan.exercises.findIndex(e => e.id === plannedExerciseId);
+  if (itemIndex === -1) return null;
+
+  const plannedItem = plan.exercises[itemIndex];
+  const isDistanceRun = isDistanceTimeRunningExercise(plannedItem.exerciseId);
+  const newCompletedSets = isDistanceRun ? 1 : Math.max(plannedItem.completedSets || 0, setsCompleted);
+  const isDone = isDistanceRun ? true : newCompletedSets >= plannedItem.targetSets;
+
+  const updatedItem: PlannedExercise = {
+    ...plannedItem,
+    completedSets: newCompletedSets,
+    isCompleted: isDone,
+    lastCompletedAt: new Date().toISOString(),
+  };
+
+  plan.exercises[itemIndex] = updatedItem;
+  saveStudentWorkoutPlan(plan);
+
+  const logPayload: Omit<WorkoutLog, 'id' | 'timestamp' | 'dateFormatted'> & {
+    dateFormatted?: string;
+  } = {
+    studentId: student.id,
+    studentName: student.name,
+    schoolType: student.schoolType,
+    grade: student.grade,
+    classNum: student.classNum,
+    number: student.number,
+    gender: student.gender,
+    exerciseId: plannedItem.exerciseId,
+    exerciseName: plannedItem.exerciseName,
+    category: plannedItem.category,
+    recordType: plannedItem.unit === '초' ? 'timer' : 'count',
+    value: totalValue,
+    unit: plannedItem.unit,
+    plannedExerciseId,
+    dateFormatted,
+    durationSeconds: plannedItem.unit === '초' ? totalValue : Math.max(totalValue * 2, 30),
+    notes:
+      notes?.trim() ||
+      (isDistanceRun
+        ? `${extra?.distanceKm || 0}km 완주`
+        : `[계획 운동 측정] ${setsCompleted}/${plannedItem.targetSets}세트 (${totalValue}${plannedItem.unit})`),
+  };
+
+  if (!isDistanceRun) {
+    logPayload.setsCompleted = setsCompleted;
+  }
+  if (extra?.distanceKm !== undefined) {
+    logPayload.distanceKm = extra.distanceKm;
+  }
+  if (extra?.proofPhotoDataUrl) {
+    logPayload.proofPhotoDataUrl = extra.proofPhotoDataUrl;
+  }
+  if (extra?.proofPhotoName) {
+    logPayload.proofPhotoName = extra.proofPhotoName;
+  }
+
+  const log = await addWorkoutLog(logPayload);
+
+  return { log, updatedPlan: plan };
+}
+
 export function clearStudentWorkoutPlans(studentId: string): void {
   const plans = getStoredWorkoutPlans();
   const remaining = plans.filter(p => p.studentId !== studentId);
@@ -1628,15 +1004,16 @@ export async function syncAllWithFirebase(): Promise<{
     const mergedPlans = Array.from(planMap.values());
     saveWorkoutPlans(mergedPlans);
 
-    // 5. Synchronize Students Roster
+    // 5. Synchronize Students Roster (filter out legacy removed students)
     const localStudents = getStoredStudents();
     const studentMap = new Map<string, Student>();
-    localStudents.forEach(s => studentMap.set(s.id, s));
-    remoteStudents.forEach(remoteS => {
-      // Clean legacy demo paps from Firebase remote if any
-      if (remoteS.paps && ((remoteS.id.includes('곽승준') && remoteS.paps.totalScore === 100) || (remoteS.id.includes('김건우') && remoteS.paps.totalScore === 84))) {
-        delete remoteS.paps;
+    localStudents.forEach(s => {
+      if (!REMOVED_LEGACY_STUDENT_IDS.has(s.id)) {
+        studentMap.set(s.id, s);
       }
+    });
+    remoteStudents.forEach(remoteS => {
+      if (REMOVED_LEGACY_STUDENT_IDS.has(remoteS.id)) return;
       const existing = studentMap.get(remoteS.id);
       studentMap.set(remoteS.id, existing ? { ...existing, ...remoteS } : remoteS);
     });
@@ -1645,7 +1022,7 @@ export async function syncAllWithFirebase(): Promise<{
     localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(sortedStudents));
 
     return {
-      students: mergedStudents,
+      students: sortedStudents,
       logs: mergedLogs,
       inbodyRecords: mergedInbody,
       workoutPlans: mergedPlans,

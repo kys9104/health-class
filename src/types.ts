@@ -141,6 +141,11 @@ export interface WorkoutLog {
   value: number; // 횟수 또는 측정 초
   unit: '회' | '초';
   durationSeconds?: number;
+  setsCompleted?: number;
+  plannedExerciseId?: string;
+  distanceKm?: number;
+  proofPhotoDataUrl?: string;
+  proofPhotoName?: string;
   timestamp: string; // ISO String
   dateFormatted?: string; // YYYY-MM-DD
   notes?: string;
@@ -218,6 +223,9 @@ export interface PlannedExercise {
   targetRepsOrTime: number; // 세트당 목표치 (예: 15회 또는 30초)
   unit: '회' | '초';
   restSeconds: number; // 세트 간 휴식 시간 (초, 기본 45~60초)
+  targetDistanceKm?: number; // 러닝 목표 거리 (km)
+  targetTimeMinutes?: number; // 러닝 목표 시간 (분)
+  plannedDate?: string; // YYYY-MM-DD (날짜별 운동 계획)
   dayOfWeek?: '월' | '화' | '수' | '목' | '금' | '토' | '일' | '매일';
   completedSets?: number;
   isCompleted?: boolean;

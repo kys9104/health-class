@@ -28,7 +28,8 @@ import {
   Save,
   Check,
   Layers,
-  ArrowRight
+  ArrowRight,
+  Camera
 } from 'lucide-react';
 import { Gender, InBodyRecord, PlannedExercise, Student, StudentWorkoutPlan, WorkoutLog } from '../types';
 import { 
@@ -44,7 +45,9 @@ import {
   deletePlannedExerciseFromPlan,
   updatePlannedExerciseInPlan,
   sortStudentsNumerically,
-  isRecordForStudent
+  isRecordForStudent,
+  getLocalDateString,
+  isDistanceTimeRunningExercise
 } from '../services/dataService';
 import { 
   deleteInBodyRecordFromFirebase, 
@@ -108,9 +111,13 @@ export const TeacherStudentStatusOverview: React.FC<TeacherStudentStatusOverview
   const [planExercisesList, setPlanExercisesList] = useState<PlannedExercise[]>([]);
   const [showAddExerciseToPlan, setShowAddExerciseToPlan] = useState<boolean>(false);
   const [selectedExerciseIdToAdd, setSelectedExerciseIdToAdd] = useState<string>(EXERCISE_DATABASE[0]?.id || 'running-1');
+  const [addPlannedDate, setAddPlannedDate] = useState<string>(getLocalDateString());
   const [addSets, setAddSets] = useState<number>(3);
   const [addReps, setAddReps] = useState<number>(15);
   const [addRest, setAddRest] = useState<number>(60);
+  const [addDistanceKm, setAddDistanceKm] = useState<number>(2.0);
+  const [addTimeMinutes, setAddTimeMinutes] = useState<number>(15);
+  const [previewPhotoLog, setPreviewPhotoLog] = useState<WorkoutLog | null>(null);
 
   // Notification message
   const [actionSuccessMsg, setActionSuccessMsg] = useState<string | null>(null);
@@ -293,6 +300,7 @@ export const TeacherStudentStatusOverview: React.FC<TeacherStudentStatusOverview
   // Open Workout Plan Edit Modal
   const handleOpenEditPlan = (student: Student) => {
     setEditingPlanStudent(student);
+    setAddPlannedDate(getLocalDateString());
     const existingPlan = allPlans.find(p => p.studentId === student.id || isRecordForStudent(p as any, student));
     if (existingPlan) {
       setPlanGoalSessions(existingPlan.weeklyGoalSessions || 3);
@@ -307,20 +315,73 @@ export const TeacherStudentStatusOverview: React.FC<TeacherStudentStatusOverview
   // Add Exercise to Plan in Modal
   const handleAddExerciseToPlan = () => {
     const exData = EXERCISE_DATABASE.find(e => e.id === selectedExerciseIdToAdd) || EXERCISE_DATABASE[0];
-    const newEx: PlannedExercise = {
-      id: `plan-item-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,
-      exerciseId: exData.id,
-      exerciseName: exData.name,
-      category: exData.category,
-      targetSets: addSets,
-      targetRepsOrTime: addReps,
-      unit: exData.unit,
-      restSeconds: addRest,
-      completedSets: 0,
-      isCompleted: false,
-    };
+    const cleanDate = addPlannedDate || getLocalDateString();
+    const weekdayNames: ReadonlyArray<'일' | '월' | '화' | '수' | '목' | '금' | '토'> = ['일', '월', '화', '수', '목', '금', '토'];
+    const [y, m, d] = cleanDate.split('-').map(Number);
+    const weekday = weekdayNames[new Date(y, (m || 1) - 1, d || 1).getDay()] || '매일';
+    const isDistRun = isDistanceTimeRunningExercise(exData.id);
+
+    const newEx: PlannedExercise = isDistRun
+      ? {
+          id: `plan-item-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,
+          exerciseId: exData.id,
+          exerciseName: exData.name,
+          category: exData.category,
+          targetSets: 1,
+          targetRepsOrTime: Math.max(1, Math.round(addTimeMinutes || 15)) * 60,
+          targetDistanceKm: Math.max(0.1, Number(Number(addDistanceKm || 2).toFixed(2))),
+          targetTimeMinutes: Math.max(1, Math.round(addTimeMinutes || 15)),
+          unit: '초',
+          restSeconds: 0,
+          plannedDate: cleanDate,
+          dayOfWeek: weekday,
+          completedSets: 0,
+          isCompleted: false,
+        }
+      : {
+          id: `plan-item-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,
+          exerciseId: exData.id,
+          exerciseName: exData.name,
+          category: exData.category,
+          targetSets: Math.max(1, addSets),
+          targetRepsOrTime: Math.max(1, addReps),
+          unit: exData.unit,
+          restSeconds: Math.max(0, addRest),
+          plannedDate: cleanDate,
+          dayOfWeek: weekday,
+          completedSets: 0,
+          isCompleted: false,
+        };
     setPlanExercisesList(prev => [...prev, newEx]);
     setShowAddExerciseToPlan(false);
+  };
+
+  // Update individual item inside Teacher Plan Edit Modal
+  const handleUpdatePlanItemInModal = (id: string, patch: Partial<PlannedExercise>) => {
+    setPlanExercisesList(prev =>
+      prev.map(item => {
+        if (item.id !== id) return item;
+        const next = { ...item, ...patch };
+        if (patch.targetSets !== undefined) {
+          next.targetSets = Math.max(1, Math.min(20, patch.targetSets));
+        }
+        if (patch.targetRepsOrTime !== undefined) {
+          next.targetRepsOrTime = Math.max(1, Math.min(3600, patch.targetRepsOrTime));
+        }
+        if (patch.restSeconds !== undefined) {
+          next.restSeconds = Math.max(0, Math.min(300, patch.restSeconds));
+        }
+        if (patch.targetDistanceKm !== undefined) {
+          next.targetDistanceKm = Math.max(0.1, Math.min(100, Number(Number(patch.targetDistanceKm).toFixed(2)) || 0.1));
+        }
+        if (patch.targetTimeMinutes !== undefined) {
+          const cleanMin = Math.max(1, Math.min(300, Math.round(Number(patch.targetTimeMinutes) || 1)));
+          next.targetTimeMinutes = cleanMin;
+          next.targetRepsOrTime = cleanMin * 60;
+        }
+        return next;
+      })
+    );
   };
 
   // Remove Exercise from Plan in Modal
@@ -964,7 +1025,12 @@ export const TeacherStudentStatusOverview: React.FC<TeacherStudentStatusOverview
                               <div className="flex flex-wrap gap-1.5 max-w-md">
                                 {plan.exercises.map(item => (
                                   <span key={item.id} className="px-2 py-0.5 rounded bg-[#0B132B] border border-slate-700 text-slate-300 text-[11px]">
-                                    {item.exerciseName} ({item.targetSets}세트 × {item.targetRepsOrTime}{item.unit})
+                                    {item.plannedDate ? `[${item.plannedDate}] ` : ''}
+                                    {item.exerciseName} (
+                                    {isDistanceTimeRunningExercise(item.exerciseId)
+                                      ? `${item.targetDistanceKm || 2}km · ${item.targetTimeMinutes || Math.round((item.targetRepsOrTime || 900) / 60)}분`
+                                      : `${item.targetSets}세트 × ${item.targetRepsOrTime}${item.unit}`}
+                                    )
                                   </span>
                                 ))}
                               </div>
@@ -1105,24 +1171,39 @@ export const TeacherStudentStatusOverview: React.FC<TeacherStudentStatusOverview
 
               {detailStudentPlan && detailStudentPlan.exercises?.length > 0 ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  {detailStudentPlan.exercises.map(item => (
-                    <div key={item.id} className="p-3 rounded-xl bg-[#14213D] border border-slate-800 flex items-center justify-between">
-                      <div>
-                        <div className="text-xs font-bold text-white">{item.exerciseName}</div>
-                        <div className="text-[11px] text-slate-400">
-                          {item.targetSets}세트 × {item.targetRepsOrTime}{item.unit} (휴식 {item.restSeconds}초)
+                  {detailStudentPlan.exercises.map(item => {
+                    const isDistRun = isDistanceTimeRunningExercise(item.exerciseId);
+                    return (
+                      <div key={item.id} className="p-3 rounded-xl bg-[#14213D] border border-slate-800 flex items-center justify-between">
+                        <div>
+                          <div className="text-xs font-bold text-white flex items-center gap-1.5 flex-wrap">
+                            {item.plannedDate && (
+                              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#0B132B] text-[#00B4D8]">
+                                {item.plannedDate}
+                              </span>
+                            )}
+                            <span>{item.exerciseName}</span>
+                          </div>
+                          <div className="text-[11px] text-slate-400">
+                            {isDistRun
+                              ? `목표 ${item.targetDistanceKm || 2}km · 목표 시간 ${item.targetTimeMinutes || Math.round((item.targetRepsOrTime || 900) / 60)}분`
+                              : `${item.targetSets}세트 × ${item.targetRepsOrTime}${item.unit} (휴식 ${item.restSeconds}초)`}
+                          </div>
                         </div>
-                      </div>
-                      <div className="flex items-center gap-1.5">
-                        {item.isCompleted ? (
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
-                            완료됨
-                          </span>
-                        ) : (
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-400">
-                            {item.completedSets || 0}/{item.targetSets}세트
-                          </span>
-                        )}
+                        <div className="flex items-center gap-1.5">
+                          {item.isCompleted ? (
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                              완료됨
+                            </span>
+                          ) : isDistRun ? (
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-400">
+                              진행 예정
+                            </span>
+                          ) : (
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-400">
+                              {item.completedSets || 0}/{item.targetSets}세트
+                            </span>
+                          )}
                         <button
                           onClick={() => {
                             deletePlannedExerciseFromPlan(selectedStudentForDetail.id, item.id);
@@ -1136,7 +1217,8 @@ export const TeacherStudentStatusOverview: React.FC<TeacherStudentStatusOverview
                         </button>
                       </div>
                     </div>
-                  ))}
+                  );
+                })}
                 </div>
               ) : (
                 <div className="py-4 text-center">
@@ -1253,15 +1335,40 @@ export const TeacherStudentStatusOverview: React.FC<TeacherStudentStatusOverview
               {detailStudentLogs.length > 0 ? (
                 <div className="max-h-40 overflow-y-auto space-y-2 pr-1">
                   {detailStudentLogs.map(log => (
-                    <div key={log.id} className="p-2.5 rounded-xl bg-[#14213D] border border-slate-800 flex items-center justify-between text-xs">
-                      <div>
-                        <span className="font-bold text-white">{log.exerciseName}</span>
-                        <span className="text-slate-400 ml-2">({log.dateFormatted || log.timestamp.split('T')[0]})</span>
-                        {log.notes && <p className="text-[11px] text-slate-500 mt-0.5">{log.notes}</p>}
+                    <div key={log.id} className="p-2.5 rounded-xl bg-[#14213D] border border-slate-800 flex items-center justify-between gap-2 text-xs">
+                      <div className="space-y-0.5">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="font-bold text-white">{log.exerciseName}</span>
+                          <span className="text-slate-400">({log.dateFormatted || log.timestamp.split('T')[0]})</span>
+                          {log.proofPhotoDataUrl && (
+                            <button
+                              type="button"
+                              onClick={() => setPreviewPhotoLog(log)}
+                              className="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 hover:bg-amber-500/25"
+                            >
+                              <Camera className="w-3 h-3" />
+                              <span>인증 사진</span>
+                            </button>
+                          )}
+                        </div>
+                        {log.notes && <p className="text-[11px] text-slate-500">{log.notes}</p>}
                       </div>
-                      <span className="font-mono font-bold text-[#00B4D8]">
-                        {log.value} {log.unit}
-                      </span>
+                      <div className="flex items-center gap-2 shrink-0">
+                        {log.proofPhotoDataUrl && (
+                          <button
+                            type="button"
+                            onClick={() => setPreviewPhotoLog(log)}
+                            className="rounded overflow-hidden border border-slate-700 hover:border-[#00B4D8]"
+                          >
+                            <img src={log.proofPhotoDataUrl} alt="인증 사진" className="w-8 h-8 object-cover" />
+                          </button>
+                        )}
+                        <span className="font-mono font-bold text-[#00B4D8]">
+                          {log.distanceKm !== undefined
+                            ? `${log.distanceKm}km · ${Math.floor(log.value / 60)}:${String(log.value % 60).padStart(2, '0')}`
+                            : `${log.value} ${log.unit}`}
+                        </span>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -1535,13 +1642,24 @@ export const TeacherStudentStatusOverview: React.FC<TeacherStudentStatusOverview
                 {/* Add Exercise Inline Form */}
                 {showAddExerciseToPlan && (
                   <div className="bg-[#0B132B] p-4 rounded-2xl border border-[#00B4D8]/40 space-y-3">
-                    <span className="font-bold text-[#00B4D8] block">새 운동 종목 선택 및 세부 설정</span>
+                    <span className="font-bold text-[#00B4D8] block">새 운동 종목 선택 및 날짜·세트 설정</span>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       <div>
                         <label className="text-slate-400 block mb-1">운동 종목</label>
                         <select
                           value={selectedExerciseIdToAdd}
-                          onChange={(e) => setSelectedExerciseIdToAdd(e.target.value)}
+                          onChange={(e) => {
+                            setSelectedExerciseIdToAdd(e.target.value);
+                            const ex = EXERCISE_DATABASE.find(x => x.id === e.target.value);
+                            if (ex) {
+                              if (isDistanceTimeRunningExercise(ex.id)) {
+                                setAddDistanceKm(ex.id === 'running-tempo-run-buildup' ? 2.5 : 2.0);
+                                setAddTimeMinutes(Math.max(1, Math.round((ex.defaultGoal || 900) / 60)));
+                              } else {
+                                setAddReps(ex.defaultGoal || 15);
+                              }
+                            }
+                          }}
                           className="w-full bg-[#14213D] border border-slate-700 text-white rounded-xl px-3 py-2 outline-none"
                         >
                           {EXERCISE_DATABASE.map(ex => (
@@ -1552,43 +1670,81 @@ export const TeacherStudentStatusOverview: React.FC<TeacherStudentStatusOverview
                         </select>
                       </div>
 
+                      <div>
+                        <label className="text-slate-400 block mb-1">계획 날짜</label>
+                        <input
+                          type="date"
+                          value={addPlannedDate}
+                          onChange={(e) => setAddPlannedDate(e.target.value)}
+                          className="w-full bg-[#14213D] border border-slate-700 text-white rounded-xl px-3 py-2 font-mono outline-none"
+                        />
+                      </div>
+                    </div>
+
+                    {isDistanceTimeRunningExercise(selectedExerciseIdToAdd) ? (
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="text-slate-400 block mb-1">목표 거리 (km)</label>
+                          <input
+                            type="number"
+                            min="0.1"
+                            max="100"
+                            step="0.1"
+                            value={addDistanceKm}
+                            onChange={(e) => setAddDistanceKm(Number(e.target.value))}
+                            className="w-full bg-[#14213D] border border-slate-700 text-white rounded-xl px-2 py-2 text-center font-mono"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-slate-400 block mb-1">목표 시간 (분)</label>
+                          <input
+                            type="number"
+                            min="1"
+                            max="300"
+                            value={addTimeMinutes}
+                            onChange={(e) => setAddTimeMinutes(Number(e.target.value))}
+                            className="w-full bg-[#14213D] border border-slate-700 text-[#00B4D8] rounded-xl px-2 py-2 text-center font-mono"
+                          />
+                        </div>
+                      </div>
+                    ) : (
                       <div className="grid grid-cols-3 gap-2">
                         <div>
                           <label className="text-slate-400 block mb-1">세트수</label>
                           <input
                             type="number"
                             min="1"
-                            max="10"
+                            max="20"
                             value={addSets}
                             onChange={(e) => setAddSets(Number(e.target.value))}
-                            className="w-full bg-[#14213D] border border-slate-700 text-white rounded-xl px-2 py-2 text-center"
+                            className="w-full bg-[#14213D] border border-slate-700 text-white rounded-xl px-2 py-2 text-center font-mono"
                           />
                         </div>
                         <div>
                           <label className="text-slate-400 block mb-1">목표(회/초)</label>
                           <input
                             type="number"
-                            min="5"
-                            max="200"
+                            min="1"
+                            max="3600"
                             value={addReps}
                             onChange={(e) => setAddReps(Number(e.target.value))}
-                            className="w-full bg-[#14213D] border border-slate-700 text-white rounded-xl px-2 py-2 text-center"
+                            className="w-full bg-[#14213D] border border-slate-700 text-white rounded-xl px-2 py-2 text-center font-mono"
                           />
                         </div>
                         <div>
                           <label className="text-slate-400 block mb-1">휴식(초)</label>
                           <input
                             type="number"
-                            min="10"
-                            max="180"
+                            min="0"
+                            max="300"
                             step="5"
                             value={addRest}
                             onChange={(e) => setAddRest(Number(e.target.value))}
-                            className="w-full bg-[#14213D] border border-slate-700 text-white rounded-xl px-2 py-2 text-center"
+                            className="w-full bg-[#14213D] border border-slate-700 text-white rounded-xl px-2 py-2 text-center font-mono"
                           />
                         </div>
                       </div>
-                    </div>
+                    )}
 
                     <div className="flex justify-end gap-2 pt-1">
                       <button
@@ -1609,23 +1765,19 @@ export const TeacherStudentStatusOverview: React.FC<TeacherStudentStatusOverview
                   </div>
                 )}
 
-                {/* Items List */}
-                <div className="space-y-2">
+                {/* Items List with Inline Date/Set/Reps Editing */}
+                <div className="space-y-2.5">
                   {planExercisesList.length === 0 ? (
                     <p className="text-center py-6 text-slate-400 bg-[#0B132B]/60 rounded-xl border border-slate-800">
                       계획된 종목이 없습니다. 위의 '운동 종목 추가' 버튼을 눌러 추가하세요.
                     </p>
                   ) : (
                     planExercisesList.map((item, idx) => (
-                      <div key={item.id} className="p-3 bg-[#0B132B] rounded-xl border border-slate-800 flex items-center justify-between">
-                        <div className="space-y-0.5">
-                          <span className="font-bold text-white text-xs">{idx + 1}. {item.exerciseName}</span>
-                          <div className="text-[11px] text-slate-400">
-                            {item.targetSets}세트 × {item.targetRepsOrTime}{item.unit} (세트 간 휴식 {item.restSeconds}초)
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-2">
+                      <div key={item.id} className="p-3.5 bg-[#0B132B] rounded-xl border border-slate-800 space-y-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-bold text-white text-xs">
+                            {idx + 1}. {item.exerciseName}
+                          </span>
                           <button
                             type="button"
                             onClick={() => handleRemoveExerciseFromPlan(item.id)}
@@ -1635,6 +1787,97 @@ export const TeacherStudentStatusOverview: React.FC<TeacherStudentStatusOverview
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         </div>
+
+                        {isDistanceTimeRunningExercise(item.exerciseId) ? (
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]">
+                            <div>
+                              <label className="text-slate-500 block mb-0.5">날짜</label>
+                              <input
+                                type="date"
+                                value={item.plannedDate || ''}
+                                onChange={(e) => handleUpdatePlanItemInModal(item.id, { plannedDate: e.target.value })}
+                                className="w-full bg-[#14213D] border border-slate-700 text-slate-200 rounded-lg px-2 py-1 font-mono"
+                              />
+                            </div>
+                            <div>
+                              <label className="text-slate-500 block mb-0.5">목표 거리 (km)</label>
+                              <input
+                                type="number"
+                                min={0.1}
+                                max={100}
+                                step={0.1}
+                                value={item.targetDistanceKm ?? 2.0}
+                                onChange={(e) =>
+                                  handleUpdatePlanItemInModal(item.id, { targetDistanceKm: Number(e.target.value) })
+                                }
+                                className="w-full bg-[#14213D] border border-slate-700 text-white rounded-lg px-2 py-1 text-center font-mono"
+                              />
+                            </div>
+                            <div>
+                              <label className="text-slate-500 block mb-0.5">목표 시간 (분)</label>
+                              <input
+                                type="number"
+                                min={1}
+                                max={300}
+                                value={item.targetTimeMinutes ?? Math.max(1, Math.round((item.targetRepsOrTime || 900) / 60))}
+                                onChange={(e) =>
+                                  handleUpdatePlanItemInModal(item.id, { targetTimeMinutes: Number(e.target.value) })
+                                }
+                                className="w-full bg-[#14213D] border border-slate-700 text-[#00B4D8] rounded-lg px-2 py-1 text-center font-mono"
+                              />
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
+                            <div>
+                              <label className="text-slate-500 block mb-0.5">날짜</label>
+                              <input
+                                type="date"
+                                value={item.plannedDate || ''}
+                                onChange={(e) => handleUpdatePlanItemInModal(item.id, { plannedDate: e.target.value })}
+                                className="w-full bg-[#14213D] border border-slate-700 text-slate-200 rounded-lg px-2 py-1 font-mono"
+                              />
+                            </div>
+                            <div>
+                              <label className="text-slate-500 block mb-0.5">세트 수</label>
+                              <input
+                                type="number"
+                                min={1}
+                                max={20}
+                                value={item.targetSets}
+                                onChange={(e) => handleUpdatePlanItemInModal(item.id, { targetSets: Number(e.target.value) })}
+                                className="w-full bg-[#14213D] border border-slate-700 text-white rounded-lg px-2 py-1 text-center font-mono"
+                              />
+                            </div>
+                            <div>
+                              <label className="text-slate-500 block mb-0.5">개수/시간 ({item.unit})</label>
+                              <input
+                                type="number"
+                                min={1}
+                                max={3600}
+                                value={item.targetRepsOrTime}
+                                onChange={(e) =>
+                                  handleUpdatePlanItemInModal(item.id, { targetRepsOrTime: Number(e.target.value) })
+                                }
+                                className="w-full bg-[#14213D] border border-slate-700 text-[#00B4D8] rounded-lg px-2 py-1 text-center font-mono"
+                              />
+                            </div>
+                            <div>
+                              <label className="text-slate-500 block mb-0.5">휴식(초)</label>
+                              <input
+                                type="number"
+                                min={0}
+                                max={300}
+                                step={5}
+                                value={item.restSeconds}
+                                onChange={(e) =>
+                                  handleUpdatePlanItemInModal(item.id, { restSeconds: Number(e.target.value) })
+                                }
+                                className="w-full bg-[#14213D] border border-slate-700 text-amber-300 rounded-lg px-2 py-1 text-center font-mono"
+                              />
+                            </div>
+                          </div>
+                        )}
                       </div>
                     ))
                   )}
@@ -1694,6 +1937,42 @@ export const TeacherStudentStatusOverview: React.FC<TeacherStudentStatusOverview
                 <span>{confirmModal.confirmLabel || '삭제 실행'}</span>
               </button>
             </div>
+          </div>
+        </div>
+      )}
+      {/* Proof Photo Lightbox Modal */}
+      {previewPhotoLog && previewPhotoLog.proofPhotoDataUrl && (
+        <div
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/85 backdrop-blur-md p-4 animate-fadeIn"
+          onClick={() => setPreviewPhotoLog(null)}
+        >
+          <div
+            className="bg-[#14213D] border border-slate-700 rounded-3xl p-5 max-w-xl w-full space-y-4 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div>
+                <h3 className="text-sm font-black text-white">
+                  {previewPhotoLog.studentName} 학생 - {previewPhotoLog.exerciseName}
+                </h3>
+                <p className="text-[11px] text-slate-400">
+                  {previewPhotoLog.dateFormatted} • {previewPhotoLog.distanceKm}km ·{' '}
+                  {Math.floor(previewPhotoLog.value / 60)}:{String(previewPhotoLog.value % 60).padStart(2, '0')}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPreviewPhotoLog(null)}
+                className="p-1.5 rounded-xl bg-[#0B132B] text-slate-400 hover:text-white"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <img
+              src={previewPhotoLog.proofPhotoDataUrl}
+              alt="학생 러닝 인증 사진"
+              className="w-full max-h-[65vh] object-contain rounded-2xl bg-[#0B132B]"
+            />
           </div>
         </div>
       )}
