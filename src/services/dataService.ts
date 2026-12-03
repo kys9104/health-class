@@ -130,7 +130,7 @@ const INITIAL_DEMO_STUDENTS: Student[] = [
     classNum: 1,
     number: 21,
     name: '홍서현',
-    gender: 'F',
+    gender: 'M',
     pin: '0000',
     isInitialPin: true,
     createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
@@ -194,7 +194,7 @@ const INITIAL_DEMO_STUDENTS: Student[] = [
     classNum: 1,
     number: 7,
     name: '김주엘',
-    gender: 'F',
+    gender: 'M',
     pin: '0000',
     isInitialPin: true,
     createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
@@ -341,6 +341,20 @@ export function isRecordForStudent(
   return false;
 }
 
+// 명단 성별 보정 (김주엘, 홍서현 남학생 설정)
+export function applyStudentRosterFixes(student: Student): Student {
+  const isTargetMaleStudent =
+    student.id === 'H-1-1-21-홍서현' ||
+    student.id === 'H-2-1-07-김주엘' ||
+    (student.name.trim() === '홍서현' && student.grade === 1 && student.classNum === 1 && student.number === 21) ||
+    (student.name.trim() === '김주엘' && student.grade === 2 && student.classNum === 1 && student.number === 7);
+
+  if (isTargetMaleStudent && student.gender !== 'M') {
+    return { ...student, gender: 'M' };
+  }
+  return student;
+}
+
 // ================= Students CRUD =================
 export function getStoredStudents(): Student[] {
   try {
@@ -352,8 +366,15 @@ export function getStoredStudents(): Student[] {
     }
     const parsed: Student[] = JSON.parse(raw);
     // Filter out legacy removed students & ensure active roster stays clean
-    const filtered = parsed.filter(s => !REMOVED_LEGACY_STUDENT_IDS.has(s.id));
-    let changed = filtered.length !== parsed.length;
+    let changed = false;
+    const filtered = parsed
+      .filter(s => !REMOVED_LEGACY_STUDENT_IDS.has(s.id))
+      .map(s => {
+        const fixed = applyStudentRosterFixes(s);
+        if (fixed !== s) changed = true;
+        return fixed;
+      });
+    if (filtered.length !== parsed.length) changed = true;
 
     // Ensure all 17 core roster students exist if somehow missing from an old snapshot
     const existingIds = new Set(filtered.map(s => s.id));
@@ -1099,19 +1120,28 @@ export async function syncAllWithFirebase(): Promise<{
     const mergedPlans = Array.from(planMap.values());
     saveWorkoutPlans(mergedPlans);
 
-    // 5. Synchronize Students Roster (filter out legacy removed students)
+    // 5. Synchronize Students Roster (filter out legacy removed students & apply gender fixes)
     const localStudents = getStoredStudents();
     const studentMap = new Map<string, Student>();
     localStudents.forEach(s => {
       if (!REMOVED_LEGACY_STUDENT_IDS.has(s.id)) {
-        studentMap.set(s.id, s);
+        studentMap.set(s.id, applyStudentRosterFixes(s));
       }
     });
+    const remoteFixWrites: Promise<boolean>[] = [];
     remoteStudents.forEach(remoteS => {
       if (REMOVED_LEGACY_STUDENT_IDS.has(remoteS.id)) return;
       const existing = studentMap.get(remoteS.id);
-      studentMap.set(remoteS.id, existing ? { ...existing, ...remoteS } : remoteS);
+      const merged = existing ? { ...existing, ...remoteS } : remoteS;
+      const fixed = applyStudentRosterFixes(merged);
+      studentMap.set(remoteS.id, fixed);
+      if (fixed.gender !== remoteS.gender) {
+        remoteFixWrites.push(saveStudentToFirebase(fixed));
+      }
     });
+    if (remoteFixWrites.length > 0) {
+      Promise.all(remoteFixWrites).catch(() => {});
+    }
     const mergedStudents = Array.from(studentMap.values());
     const sortedStudents = sortStudentsNumerically(mergedStudents);
     localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(sortedStudents));

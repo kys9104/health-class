@@ -15,7 +15,8 @@ import {
   setTeacherAuthenticated,
   syncAllWithFirebase,
   sortStudentsNumerically,
-  REMOVED_LEGACY_STUDENT_IDS
+  REMOVED_LEGACY_STUDENT_IDS,
+  applyStudentRosterFixes
 } from './services/dataService';
 import { subscribeToFirebaseCollections } from './services/firebase';
 import { Navbar } from './components/Navbar';
@@ -111,7 +112,9 @@ export default function App() {
       },
       onStudentsChange: (remoteStudents) => {
         if (!remoteStudents || remoteStudents.length === 0) return;
-        const filteredRemote = remoteStudents.filter(s => !REMOVED_LEGACY_STUDENT_IDS.has(s.id));
+        const filteredRemote = remoteStudents
+          .filter(s => !REMOVED_LEGACY_STUDENT_IDS.has(s.id))
+          .map(applyStudentRosterFixes);
         if (filteredRemote.length === 0) return;
         const sorted = sortStudentsNumerically(filteredRemote);
         setStudents(sorted);
@@ -199,7 +202,7 @@ export default function App() {
   const handleStartExerciseTracker = (exerciseId: string) => {
     setTrackerPrefill({
       exerciseId,
-      preferredMode: exerciseId === 'running-gps-tracker' || exerciseId.startsWith('running-') ? 'running-gps' : 'standard',
+      preferredMode: 'result-input',
     });
     setActiveTab('tracker');
   };

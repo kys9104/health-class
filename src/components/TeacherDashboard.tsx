@@ -842,9 +842,7 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
                 onSelectExerciseToTrack={(exId) => {
                   setPreviewExerciseId(exId);
                   setPreviewPlannedItemId(undefined);
-                  setPreviewTrackerMode(
-                    exId === 'running-gps-tracker' || exId.startsWith('running-') ? 'running-gps' : 'standard'
-                  );
+                  setPreviewTrackerMode('result-input');
                   setPreviewSubTab('tracker');
                 }}
               />
@@ -862,7 +860,7 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
                 onNavigateToExercise={(exId) => {
                   setPreviewExerciseId(exId);
                   setPreviewPlannedItemId(undefined);
-                  setPreviewTrackerMode('standard');
+                  setPreviewTrackerMode('result-input');
                   setPreviewSubTab('tracker');
                 }}
               />
@@ -945,7 +943,7 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
               <table className="w-full text-left text-xs">
                 <thead className="bg-[#0B132B] text-slate-400 uppercase font-bold border-b border-slate-800">
                   <tr>
-                    <th className="px-4 py-3">날짜/시간</th>
+                    <th className="px-4 py-3">날짜</th>
                     <th className="px-4 py-3">학생 정보</th>
                     <th className="px-4 py-3">운동 종목</th>
                     <th className="px-4 py-3">기록</th>
@@ -958,7 +956,7 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
                   {filteredLogs.map(log => (
                     <tr key={log.id} className="hover:bg-slate-800/30 transition">
                       <td className="px-4 py-3 text-slate-400 font-mono">
-                        {log.dateFormatted} {new Date(log.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        {log.dateFormatted || (log.timestamp ? log.timestamp.slice(0, 10) : '-')}
                       </td>
                       <td className="px-4 py-3 font-bold text-white">
                         {log.studentName} ({log.grade}-{log.classNum})
