@@ -6,6 +6,8 @@ export type Gender = 'M' | 'F';
 export type SchoolType = 'middle' | 'high'; // 중학교 / 고등학교
 
 export interface PAPSAssessment {
+  id?: string;
+  measuredAt?: string; // YYYY-MM-DD 측정 일자
   updatedAt: string;
   // 1. 심폐지구력 (오래달리기/걷기 초 또는 왕복오래달리기 회)
   cardioType: 'longRun' | 'shuttleRun' | 'enduranceRun';
@@ -54,6 +56,7 @@ export interface Student {
   pin: string; // 4 digits, initial is '0000'
   isInitialPin: boolean;
   paps?: PAPSAssessment;
+  papsHistory?: PAPSAssessment[];
   createdAt: string;
   lastLoginAt?: string;
   customGoals?: {

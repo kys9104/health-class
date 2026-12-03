@@ -772,14 +772,14 @@ export const EXERCISE_DATABASE: ExerciseGuide[] = [
   // --- [맨몸 하체 운동 (Lower Body)] ---
   {
     id: 'bodyweight-air-squat',
-    name: '바디웨이트 에어 스쿼트 (Air Squat)',
+    name: '맨몸스쿼트 (에어 스쿼트 · Air Squat)',
     category: 'strength',
     subType: 'bodyweight_legs',
     bodyPart: 'legs',
     targetPaps: '근력/근지구력 (하체 기본기 & 대퇴사두근·대둔근)',
     difficulty: '초급',
     targetMuscles: ['대퇴사두근', '대둔근', '햄스트링', '종아리'],
-    description: '맨몸으로 자신의 체중만을 이용해 엉덩이를 깊게 낮추었다가 일어나는 하체의 가장 기본적이고 필수적인 운동입니다.',
+    description: '기구 없이 자신의 체중만을 이용해 엉덩이를 깊게 낮추었다가 일어나는 맨몸 하체 근력·근지구력의 가장 기본적이고 필수적인 운동입니다.',
     safetyNotes: [
       '무릎이 발끝 방향과 다르게 안쪽으로 모이지 않도록 무릎을 바깥으로 열어줍니다.',
       '허리가 말리지 않도록 가슴을 펴고 시선은 정면을 봅니다.'
@@ -997,6 +997,38 @@ export const EXERCISE_DATABASE: ExerciseGuide[] = [
       { title: '무릎 비틀림 주의', desc: '발끝과 무릎 방향을 일치시켜 턴 동작을 수행합니다.', isWarning: true }
     ]
   },
+  {
+    id: 'cardio-10m-run',
+    name: '10m 달리기 (10M 왕복 달리기)',
+    category: 'cardio',
+    subType: 'running_drill',
+    targetPaps: '심폐지구력 & 순발력·민첩성 (10m 구간 가속·감속 반복)',
+    difficulty: '초급',
+    targetMuscles: ['심폐순환계', '대퇴사두근', '대둔근', '종아리 비복근', '발목 안정근'],
+    description: '10m 간격의 출발선과 반환선 사이를 빠르게 왕복하며 달리는 훈련으로, 짧은 거리에서의 폭발적인 가속력과 민첩한 방향 전환, 심폐지구력을 함께 기를 수 있습니다.',
+    safetyNotes: [
+      '라인을 밟고 방향을 전환할 때 미끄러지지 않도록 접지력이 좋은 운동화를 착용합니다.',
+      '급정지 및 턴 동작 시 무릎이 안쪽으로 꺾이지 않도록 중심을 낮춰 안전하게 회전합니다.'
+    ],
+    steps: [
+      '10m 간격으로 출발선과 반환선(콘 또는 라인)을 정확히 표시합니다.',
+      '출발 신호와 동시에 상체를 살짝 앞으로 기울여 반대편 10m 선을 향해 빠르게 질주합니다.',
+      '반환선에 도달하면 발로 선을 터치하거나 콘을 돌아 즉시 무게중심을 낮추고 반대 방향으로 가속합니다.',
+      '목표 왕복 횟수(예: 4회 40m 또는 20회 왕복)를 일정한 속도로 완주합니다.'
+    ],
+    recommendedRepsOrTime: '10~20회 왕복 x 3세트 (세트 간 60초 휴식)',
+    mode: 'counter',
+    defaultGoal: 20,
+    unit: '회',
+    iconName: 'Activity',
+    guideAnimationType: 'shuttle-run',
+    calorieBurnPerMin: 12,
+    keyPoints: ['짧은 구간 폭발적 스타트', '낮은 무게중심 방향 전환', '발끝·무릎 정렬 유지'],
+    checkpoints: [
+      { title: '신속한 감속과 턴', desc: '반환선 직전 보폭을 짧게 조절해 부드럽게 방향을 전환합니다.', isWarning: false },
+      { title: '미끄럼·발목 주의', desc: '바닥 상태가 미끄럽지 않은지 확인하고 발목에 과도한 비틀림이 가지 않게 합니다.', isWarning: true }
+    ]
+  },
 
   // =========================================================================
   // 6. [인터벌 훈련 가이드] (High Intensity & Interval Training Guides)
@@ -1029,6 +1061,39 @@ export const EXERCISE_DATABASE: ExerciseGuide[] = [
     keyPoints: ['쉼 없는 5분 유산소 순환', '힙힌지 파워 유지', '리듬 호흡'],
     checkpoints: [
       { title: '캐틀벨 착지', desc: '세트 전환 시 캐틀벨을 던지지 않고 바닥에 안전하게 둡니다.', isWarning: false }
+    ]
+  },
+  {
+    id: 'bodyweight-burpee-test',
+    name: '버피테스트 (Burpee Test)',
+    category: 'interval',
+    subType: 'bodyweight_core',
+    targetPaps: '심폐지구력 & 전신 근지구력 (고강도 전신 유산소·순발력)',
+    difficulty: '중급',
+    targetMuscles: ['전신 심폐순환계', '대퇴사두근', '대둔근', '대흉근', '코어 복직근'],
+    description: '선 자세에서 쪼그려 앉아 플랭크 자세로 다리를 뻗었다가 다시 모아 점프하는 동작을 연속 수행하여 짧은 시간 안에 심폐지구력, 전신 근지구력, 민첩성을 동시에 극대화하는 맨몸 전신 운동입니다.',
+    safetyNotes: [
+      '플랭크 자세로 다리를 뒤로 뻗을 때 허리가 바닥으로 꺾이지 않도록 복부에 힘을 줍니다.',
+      '점프 착지 시 발끝으로 부드럽게 닿으며 무릎 충격을 흡수합니다.'
+    ],
+    steps: [
+      '양발을 어깨너비로 벌리고 바르게 선 상태에서 시작합니다.',
+      '무릎을 굽혀 쪼그려 앉으며 양손을 발 앞 바닥에 어깨너비로 짚습니다.',
+      '양손으로 바닥을 단단히 지지한 채 양발을 동시에 뒤로 뻗어 곧은 플랭크 자세를 만듭니다(숙련자는 푸시업 1회 추가 가능).',
+      '복부 힘으로 양발을 다시 손 뒤쪽까지 힘차게 끌어와 스쿼트 자세로 돌아옵니다.',
+      '일어서면서 머리 위로 두 손을 뻗어 가볍게 점프한 뒤 다음 동작으로 이어갑니다.'
+    ],
+    recommendedRepsOrTime: '15~20회 x 3세트 (세트 간 60초 휴식)',
+    mode: 'counter',
+    defaultGoal: 15,
+    unit: '회',
+    iconName: 'Flame',
+    guideAnimationType: 'jump',
+    calorieBurnPerMin: 14,
+    keyPoints: ['플랭크 시 허리 처짐 방지', '양발 동시 점프·회수', '일정한 호흡 리듬 유지'],
+    checkpoints: [
+      { title: '허리 꺾임 주의', desc: '다리를 뒤로 뻗을 때 복압을 유지해 골반이 아래로 무너지지 않게 합니다.', isWarning: true },
+      { title: '부드러운 착지', desc: '점프 후 무릎을 살짝 굽혀 관절에 무리가 가지 않게 착지합니다.', isWarning: false }
     ]
   },
 

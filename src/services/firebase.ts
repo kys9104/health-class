@@ -365,6 +365,7 @@ export async function clearStudentPapsInFirebase(studentId: string): Promise<boo
     const docRef = doc(db, 'students', studentId);
     await updateDoc(docRef, {
       paps: deleteField(),
+      papsHistory: deleteField(),
     });
     return true;
   } catch (err) {
@@ -378,7 +379,9 @@ export async function clearAllStudentsPapsInFirebase(): Promise<boolean> {
   try {
     const colRef = collection(db, 'students');
     const snap = await getDocs(colRef);
-    const updates = snap.docs.map(d => updateDoc(d.ref, { paps: deleteField() }).catch(() => {}));
+    const updates = snap.docs.map(d =>
+      updateDoc(d.ref, { paps: deleteField(), papsHistory: deleteField() }).catch(() => {})
+    );
     await Promise.all(updates);
     return true;
   } catch (err) {

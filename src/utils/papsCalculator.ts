@@ -247,6 +247,8 @@ export function calculatePapsAssessment(
   grade: number,
   gender: Gender,
   raw: {
+    id?: string;
+    measuredAt?: string;
     cardioValue: number;
     strengthValue: number;
     flexibilityValue: number;
@@ -287,6 +289,8 @@ export function calculatePapsAssessment(
   else totalGrade = 5;
 
   return {
+    ...(raw.id ? { id: raw.id } : {}),
+    ...(raw.measuredAt ? { measuredAt: raw.measuredAt } : {}),
     updatedAt: new Date().toISOString(),
     cardioType: 'longRun',
     cardioValue: raw.cardioValue,

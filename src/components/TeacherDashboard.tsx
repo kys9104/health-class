@@ -264,6 +264,7 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
         setStudents(prev => prev.map(s => {
           const c = { ...s };
           delete c.paps;
+          delete c.papsHistory;
           return c;
         }));
         setConfirmModal(prev => ({ ...prev, isOpen: false }));
@@ -623,9 +624,16 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
                       </td>
                       <td className="px-4 py-3">
                         {student.paps ? (
-                          <span className="px-2 py-0.5 rounded bg-[#00B4D8]/10 text-[#00B4D8] border border-[#00B4D8]/30 font-bold text-[11px]">
-                            {student.paps.totalGrade}등급 ({student.paps.totalScore}점)
-                          </span>
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="px-2 py-0.5 rounded bg-[#00B4D8]/10 text-[#00B4D8] border border-[#00B4D8]/30 font-bold text-[11px]">
+                              {student.paps.totalGrade}등급 ({student.paps.totalScore}점)
+                            </span>
+                            {(student.papsHistory?.length || 0) > 1 && (
+                              <span className="text-[10px] text-slate-400 font-mono">
+                                ({student.papsHistory?.length}회 측정)
+                              </span>
+                            )}
+                          </div>
                         ) : (
                           <span className="text-slate-500">미측정</span>
                         )}
@@ -1527,7 +1535,7 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
                 type="button"
                 onClick={() => {
                   clearStudentPaps(recordResetStudent.id);
-                  setStudents(prev => prev.map(s => (s.id === recordResetStudent.id ? { ...s, paps: undefined } : s)));
+                  setStudents(prev => prev.map(s => (s.id === recordResetStudent.id ? { ...s, paps: undefined, papsHistory: undefined } : s)));
                   showToast(`${recordResetStudent.name} 학생의 PAPS 측정 기록이 초기화(미측정)되었습니다.`);
                   setRecordResetStudent(null);
                 }}
@@ -1598,7 +1606,7 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
                 onClick={() => {
                   clearStudentAllRecords(recordResetStudent.id);
                   setLogs(prev => prev.filter(l => l.studentId !== recordResetStudent.id && !l.studentId?.includes(recordResetStudent.id)));
-                  setStudents(prev => prev.map(s => (s.id === recordResetStudent.id ? { ...s, paps: undefined } : s)));
+                  setStudents(prev => prev.map(s => (s.id === recordResetStudent.id ? { ...s, paps: undefined, papsHistory: undefined } : s)));
                   if (setInbodyRecords) {
                     setInbodyRecords(prev => prev.filter(r => r.studentId !== recordResetStudent.id && !r.studentId?.includes(recordResetStudent.id)));
                   }

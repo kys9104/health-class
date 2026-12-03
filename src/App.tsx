@@ -116,6 +116,13 @@ export default function App() {
         const sorted = sortStudentsNumerically(filteredRemote);
         setStudents(sorted);
         saveStudents(sorted);
+        const curr = getActiveStudent();
+        if (curr) {
+          const fresh = sorted.find(s => s.id === curr.id);
+          if (fresh) {
+            setActiveStudentState(fresh);
+          }
+        }
       },
       onQuotaExceeded: () => {
         setIsFirebaseConnected(false);

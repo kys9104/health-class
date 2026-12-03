@@ -465,6 +465,7 @@ export function clearStudentPaps(studentId: string): boolean {
   if (index === -1) return false;
 
   delete students[index].paps;
+  delete students[index].papsHistory;
   saveStudents(students);
   clearStudentPapsInFirebase(studentId).catch(e => console.warn('Firebase student PAPS clear notice:', e));
   return true;
@@ -493,21 +494,115 @@ export function clearAllStudentsRecords(): void {
   const resetPaps = students.map(s => {
     const copy = { ...s };
     delete copy.paps;
+    delete copy.papsHistory;
     return copy;
   });
   saveStudents(resetPaps);
   clearAllStudentsPapsInFirebase().catch(() => {});
 }
 
-export function saveStudentPapsAssessment(studentId: string, paps: PAPSAssessment): boolean {
+export function getStudentPapsHistory(student: Student): PAPSAssessment[] {
+  const rawList: PAPSAssessment[] =
+    student.papsHistory && student.papsHistory.length > 0
+      ? student.papsHistory
+      : student.paps
+      ? [student.paps]
+      : [];
+
+  const normalized = rawList.map((entry, idx) => {
+    const fallbackDate = entry.updatedAt ? entry.updatedAt.slice(0, 10) : getLocalDateString();
+    const measuredAt = entry.measuredAt || fallbackDate;
+    return {
+      ...entry,
+      measuredAt,
+      id: entry.id || `paps-${measuredAt}-${idx}`,
+    };
+  });
+
+  return normalized.sort((a, b) => {
+    const dateCmp = (a.measuredAt || '').localeCompare(b.measuredAt || '');
+    if (dateCmp !== 0) return dateCmp;
+    return (a.updatedAt || '').localeCompare(b.updatedAt || '');
+  });
+}
+
+export function saveStudentPapsEntry(studentId: string, paps: PAPSAssessment): Student | null {
   const students = getStoredStudents();
   const index = students.findIndex(s => s.id === studentId);
-  if (index === -1) return false;
+  if (index === -1) return null;
 
-  students[index].paps = paps;
+  const measuredAt = paps.measuredAt || getLocalDateString();
+  const entryId = paps.id || `paps-${measuredAt}-${Date.now().toString(36)}`;
+  const nextEntry: PAPSAssessment = {
+    ...paps,
+    id: entryId,
+    measuredAt,
+  };
+
+  const existingHistory = getStudentPapsHistory(students[index]);
+  let nextHistory: PAPSAssessment[];
+
+  if (paps.id && existingHistory.some(item => item.id === paps.id)) {
+    // Editing an existing entry by ID (remove duplicate date if moved onto another date)
+    nextHistory = existingHistory
+      .filter(item => item.id !== paps.id && item.measuredAt !== measuredAt)
+      .concat(nextEntry);
+  } else if (existingHistory.some(item => item.measuredAt === measuredAt)) {
+    // Same date exists -> replace that date's entry
+    nextHistory = existingHistory.map(item =>
+      item.measuredAt === measuredAt ? { ...nextEntry, id: item.id || entryId } : item
+    );
+  } else {
+    nextHistory = [...existingHistory, nextEntry];
+  }
+
+  nextHistory.sort((a, b) => {
+    const dateCmp = (a.measuredAt || '').localeCompare(b.measuredAt || '');
+    if (dateCmp !== 0) return dateCmp;
+    return (a.updatedAt || '').localeCompare(b.updatedAt || '');
+  });
+
+  const latest = nextHistory[nextHistory.length - 1];
+  const updatedStudent: Student = {
+    ...students[index],
+    paps: latest,
+    papsHistory: nextHistory,
+  };
+
+  students[index] = updatedStudent;
   saveStudents(students);
-  saveStudentToFirebase(students[index]).catch(() => {});
-  return true;
+  saveStudentToFirebase(updatedStudent).catch(() => {});
+  return updatedStudent;
+}
+
+export function deleteStudentPapsEntry(studentId: string, entryId: string): Student | null {
+  const students = getStoredStudents();
+  const index = students.findIndex(s => s.id === studentId);
+  if (index === -1) return null;
+
+  const existingHistory = getStudentPapsHistory(students[index]);
+  const remaining = existingHistory.filter(item => item.id !== entryId);
+
+  const updatedStudent: Student = { ...students[index] };
+  if (remaining.length === 0) {
+    delete updatedStudent.paps;
+    delete updatedStudent.papsHistory;
+    students[index] = updatedStudent;
+    saveStudents(students);
+    clearStudentPapsInFirebase(studentId).catch(e => console.warn('Firebase student PAPS clear notice:', e));
+  } else {
+    updatedStudent.papsHistory = remaining;
+    updatedStudent.paps = remaining[remaining.length - 1];
+    students[index] = updatedStudent;
+    saveStudents(students);
+    saveStudentToFirebase(updatedStudent).catch(() => {});
+  }
+
+  return updatedStudent;
+}
+
+export function saveStudentPapsAssessment(studentId: string, paps: PAPSAssessment): boolean {
+  return saveStudentPapsEntry(studentId, paps) !== null;
 }
 
 // ================= Active Student Session =================

@@ -85,6 +85,8 @@
         "gender": { "type": "string", "enum": ["M", "F"] },
         "pin": { "type": "string" },
         "isInitialPin": { "type": "boolean" },
+        "paps": { "type": "object" },
+        "papsHistory": { "type": "array" },
         "createdAt": { "type": "string" }
       },
       "required": ["id", "grade", "classNum", "number", "name", "gender"]

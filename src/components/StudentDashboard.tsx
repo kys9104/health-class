@@ -16,6 +16,7 @@ import {
   Activity
 } from 'lucide-react';
 import { Student, WorkoutLog } from '../types';
+import { getStudentPapsHistory } from '../services/dataService';
 import { formatSecondsToMinSec, getPapsGradeColor, getPapsPrescription } from '../utils/papsCalculator';
 
 interface StudentDashboardProps {
@@ -39,7 +40,10 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   const weeklyCompleted = thisWeekLogs.length;
   const weeklyProgressPercent = Math.min(100, Math.round((weeklyCompleted / weeklyTarget) * 100));
 
-  const paps = student.paps;
+  const papsHistory = getStudentPapsHistory(student);
+  const paps = papsHistory.length > 0 ? papsHistory[papsHistory.length - 1] : student.paps;
+  const prevPaps = papsHistory.length > 1 ? papsHistory[papsHistory.length - 2] : null;
+  const scoreDelta = paps && prevPaps ? paps.totalScore - prevPaps.totalScore : null;
   const gradeColor = paps ? getPapsGradeColor(paps.totalGrade) : null;
   const prescription = paps ? getPapsPrescription(paps) : null;
 
@@ -100,13 +104,25 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 pt-6 border-t border-slate-800/80">
           <div className="bg-[#0B132B]/70 p-3.5 rounded-2xl border border-slate-800">
             <div className="text-[11px] text-slate-400 font-semibold">PAPS 종합 등급</div>
-            <div className="text-lg sm:text-xl font-black text-white font-mono mt-0.5">
+            <div className="text-lg sm:text-xl font-black text-white font-mono mt-0.5 flex items-baseline gap-1.5 flex-wrap">
               {paps ? (
-                <span className={gradeColor?.text}>{paps.totalGrade}등급 ({paps.totalScore}점)</span>
+                <>
+                  <span className={gradeColor?.text}>{paps.totalGrade}등급 ({paps.totalScore}점)</span>
+                  {scoreDelta !== null && scoreDelta !== 0 && (
+                    <span className={`text-xs font-bold ${scoreDelta > 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                      {scoreDelta > 0 ? `+${scoreDelta}점` : `${scoreDelta}점`}
+                    </span>
+                  )}
+                </>
               ) : (
                 <span className="text-slate-500 text-sm">미측정</span>
               )}
             </div>
+            {paps && (
+              <div className="text-[10px] text-slate-400 font-mono mt-1">
+                {paps.measuredAt || paps.updatedAt.slice(0, 10)} · 누적 {papsHistory.length}회
+              </div>
+            )}
           </div>
 
           <div className="bg-[#0B132B]/70 p-3.5 rounded-2xl border border-slate-800">
