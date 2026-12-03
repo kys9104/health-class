@@ -7,14 +7,14 @@ export type SchoolType = 'middle' | 'high'; // 중학교 / 고등학교
 
 export interface PAPSAssessment {
   updatedAt: string;
-  // 1. 심폐지구력 (왕복오래달리기 - 셔틀런 회수 또는 오래달리기 초)
-  cardioType: 'shuttleRun' | 'enduranceRun';
-  cardioValue: number; // 회 또는 초
+  // 1. 심폐지구력 (오래달리기/걷기 초 또는 왕복오래달리기 회)
+  cardioType: 'longRun' | 'shuttleRun' | 'enduranceRun';
+  cardioValue: number; // 초 또는 회
   cardioGrade: number; // 1~5등급
   cardioScore: number; // 20점 만점
 
-  // 2. 근력/근지구력 (윗몸말아올리기, 팔굽혀펴기, 악력)
-  strengthType: 'curlUp' | 'pushUp' | 'grip';
+  // 2. 근력/근지구력 ((무릎대고) 팔굽혀펴기, 윗몸말아올리기, 악력)
+  strengthType: 'pushUp' | 'kneePushUp' | 'curlUp' | 'grip';
   strengthValue: number; // 회 또는 kg
   strengthGrade: number; // 1~5등급
   strengthScore: number; // 20점 만점
@@ -25,8 +25,8 @@ export interface PAPSAssessment {
   flexibilityScore: number; // 20점 만점
 
   // 4. 순발력 (50m 달리기 또는 제자리멀리뛰기)
-  powerType: 'standingJump' | 'sprint50m';
-  powerValue: number; // cm 또는 초
+  powerType: 'sprint50m' | 'standingJump';
+  powerValue: number; // 초 또는 cm
   powerGrade: number; // 1~5등급
   powerScore: number; // 20점 만점
 
@@ -36,6 +36,7 @@ export interface PAPSAssessment {
   bmi: number;
   bmiGrade: number; // 1~5등급
   bmiScore: number; // 20점 만점
+  bmiStatus?: '마름' | '정상' | '과체중' | '경도비만' | '고도비만';
 
   // 종합 평가
   totalScore: number; // 100점 만점

@@ -16,7 +16,7 @@ import {
   Activity
 } from 'lucide-react';
 import { Student, WorkoutLog } from '../types';
-import { getPapsGradeColor, getPapsPrescription } from '../utils/papsCalculator';
+import { formatSecondsToMinSec, getPapsGradeColor, getPapsPrescription } from '../utils/papsCalculator';
 
 interface StudentDashboardProps {
   student: Student;
@@ -147,7 +147,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               onClick={() => onNavigateTab('paps')}
               className="text-xs text-[#00B4D8] hover:underline font-bold flex items-center gap-1"
             >
-              <span>상세 진단표 보기</span>
+              <span>PAPS 측정 결과 보기</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
@@ -155,10 +155,38 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
           {paps ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               {[
-                { name: '심폐지구력', sub: '셔틀런', value: `${paps.cardioValue}회`, grade: paps.cardioGrade, icon: Zap, exId: 'shuttle-run-drill' },
-                { name: '근력/근지구력', sub: '윗몸말아올리기', value: `${paps.strengthValue}회`, grade: paps.strengthGrade, icon: Dumbbell, exId: 'curl-up' },
-                { name: '유연성', sub: '체전굴', value: `${paps.flexibilityValue}cm`, grade: paps.flexibilityGrade, icon: Compass, exId: 'sit-and-reach-stretch' },
-                { name: '순발력', sub: '도약/순발력', value: `${paps.powerValue}cm`, grade: paps.powerGrade, icon: Flame, exId: 'medball-slam' },
+                {
+                  name: '심폐지구력',
+                  sub: paps.cardioType === 'shuttleRun' ? '왕복오래달리기' : '오래달리기/걷기',
+                  value: paps.cardioType === 'shuttleRun' ? `${paps.cardioValue}회` : `${formatSecondsToMinSec(paps.cardioValue)}`,
+                  grade: paps.cardioGrade,
+                  icon: Zap,
+                  exId: 'running-gps-tracker',
+                },
+                {
+                  name: '근력/근지구력',
+                  sub: student.gender === 'M' ? '팔굽혀펴기' : '무릎대고 팔굽혀펴기',
+                  value: `${paps.strengthValue}회`,
+                  grade: paps.strengthGrade,
+                  icon: Dumbbell,
+                  exId: 'bodyweight-diamond-pushup',
+                },
+                {
+                  name: '유연성',
+                  sub: '앉아윗몸앞으로굽히기',
+                  value: `${paps.flexibilityValue}cm`,
+                  grade: paps.flexibilityGrade,
+                  icon: Compass,
+                  exId: 'paps-sit-and-reach',
+                },
+                {
+                  name: '순발력',
+                  sub: paps.powerType === 'standingJump' ? '제자리멀리뛰기' : '50m 달리기',
+                  value: paps.powerType === 'standingJump' ? `${paps.powerValue}cm` : `${paps.powerValue}초`,
+                  grade: paps.powerGrade,
+                  icon: Flame,
+                  exId: 'cardio-15m-run',
+                },
               ].map((domain, i) => {
                 const Icon = domain.icon;
                 const dColor = getPapsGradeColor(domain.grade);

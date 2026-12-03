@@ -39,7 +39,7 @@ const PAPS_SENTENCES_TOP = [
   (s: Student, p: PAPSAssessment) =>
     `PAPS 건강체력평가에서 종합 ${p.totalGrade}등급(${p.totalScore}점)을 획득하며 전반적인 신체 기능과 기초 체력이 매우 뛰어난 학생임.`,
   (s: Student, p: PAPSAssessment) =>
-    `기초 체력 진단(PAPS) 결과 종합 ${p.totalGrade}등급을 기록하여 심폐지구력과 근지구력 전반에서 균형 잡힌 뛰어난 운동 능력을 과시함.`,
+    `PAPS 측정 결과 종합 ${p.totalGrade}등급을 기록하여 심폐지구력과 근지구력 전반에서 균형 잡힌 뛰어난 운동 능력을 과시함.`,
   (s: Student, p: PAPSAssessment) =>
     `체육 수업 및 PAPS 측정에서 종합 ${p.totalGrade}등급의 우수한 성적을 거두었으며, 평소 체력 관리에 솔선수범하는 적극적인 태도를 지님.`,
 ];
@@ -48,7 +48,7 @@ const PAPS_SENTENCES_MID = [
   (s: Student, p: PAPSAssessment) =>
     `PAPS 건강체력평가에서 종합 ${p.totalGrade}등급을 기록하여 표준적인 신체 발달과 안정적인 운동 수행력을 나타냄.`,
   (s: Student, p: PAPSAssessment) =>
-    `체력 진단 결과 종합 ${p.totalGrade}등급으로 기본 운동 기능이 충실하며, 건강체력교실 프로그램에 성실하게 참여하여 기량을 꾸준히 연마함.`,
+    `PAPS 측정 결과 종합 ${p.totalGrade}등급으로 기본 운동 기능이 충실하며, 건강체력교실 프로그램에 성실하게 참여하여 기량을 꾸준히 연마함.`,
   (s: Student, p: PAPSAssessment) =>
     `기초 건강체력평가에서 종합 ${p.totalGrade}등급을 획득하였으며, 취약 요소를 자발적으로 파악하고 개선하려는 의지가 돋보임.`,
 ];
@@ -63,12 +63,21 @@ const PAPS_SENTENCES_DEVELOPING = [
 ];
 
 // 2. 세부 종목별 우수성 문구 풀
-function getDomainStrengthSentence(p: PAPSAssessment): string {
+function getDomainStrengthSentence(p: PAPSAssessment, s: Student): string {
+  const cardioLabel = p.cardioType === 'shuttleRun' ? `왕복오래달리기(${p.cardioValue}회)` : `오래달리기/걷기(${p.cardioValue}초)`;
+  const strengthLabel =
+    p.strengthType === 'curlUp'
+      ? `윗몸말아올리기(${p.strengthValue}회)`
+      : s.gender === 'M'
+      ? `팔굽혀펴기(${p.strengthValue}회)`
+      : `무릎대고 팔굽혀펴기(${p.strengthValue}회)`;
+  const powerLabel = p.powerType === 'standingJump' ? `제자리멀리뛰기(${p.powerValue}cm)` : `50m 달리기(${p.powerValue}초)`;
+
   const domains = [
-    { name: '심폐지구력', grade: p.cardioGrade, text: `특히 왕복오래달리기(셔틀런 ${p.cardioValue}회)에서 탁월한 폐활량과 페이스 조절 능력을 발휘함.` },
-    { name: '근력/근지구력', grade: p.strengthGrade, text: `특히 윗몸말아올리기(${p.strengthValue}회) 종목에서 단단한 코어 근력과 높은 집중력을 입증함.` },
+    { name: '심폐지구력', grade: p.cardioGrade, text: `특히 ${cardioLabel}에서 탁월한 폐활량과 페이스 조절 능력을 발휘함.` },
+    { name: '근력/근지구력', grade: p.strengthGrade, text: `특히 ${strengthLabel} 종목에서 탄탄한 근지구력과 높은 집중력을 입증함.` },
     { name: '유연성', grade: p.flexibilityGrade, text: `특히 앉아윗몸앞으로굽히기(${p.flexibilityValue}cm)에서 뛰어난 관절 가동 범위와 유연성을 나타냄.` },
-    { name: '순발력', grade: p.powerGrade, text: `특히 제자리멀리뛰기(${p.powerValue}cm)에서 강한 지면 반발력과 순발력 있는 도약력을 선보임.` },
+    { name: '순발력', grade: p.powerGrade, text: `특히 ${powerLabel}에서 강한 추진력과 순발력 있는 스피드를 선보임.` },
   ];
 
   const best = domains.sort((a, b) => a.grade - b.grade)[0];
@@ -145,7 +154,7 @@ export function generateStudentReport(
     }
 
     // 세부 우수 영역 문구
-    const domainText = getDomainStrengthSentence(p);
+    const domainText = getDomainStrengthSentence(p, student);
     sentences.push(domainText);
   }
 

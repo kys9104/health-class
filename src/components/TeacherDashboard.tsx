@@ -750,7 +750,7 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
                 { id: 'plan', label: '📅 2. 운동 계획 수립 대시보드', icon: Calendar },
                 { id: 'inbody', label: '⚖️ 3. 인바디 검사 & 체성분 변화', icon: Scale },
                 { id: 'guide', label: '🌀 4. 맞춤운동 가이드 (맨몸/치닝디핑/캐틀벨/메디신볼/배틀로프)', icon: Layers },
-                { id: 'paps', label: '📋 5. PAPS 5종 측정 & 등급 계산기', icon: Award },
+                { id: 'paps', label: '📋 5. PAPS 측정 결과 & 등급 계산기', icon: Award },
                 { id: 'tracker', label: '⏱️ 6. 운동 측정·결과 입력 대시보드', icon: Zap },
               ].map(sub => {
                 const Icon = sub.icon;

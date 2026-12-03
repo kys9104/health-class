@@ -56,7 +56,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     { id: 'tracker', label: '운동 측정·결과 입력', icon: Timer, highlight: true },
     { id: 'inbody', label: '인바디 검사지', icon: Scale },
     { id: 'guide', label: '맞춤 운동 가이드', icon: HeartHandshake },
-    { id: 'paps', label: 'PAPS 진단', icon: Award },
+    { id: 'paps', label: 'PAPS 측정 결과', icon: Award },
   ];
 
   return (
