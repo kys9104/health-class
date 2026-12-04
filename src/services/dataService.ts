@@ -230,7 +230,7 @@ const INITIAL_DEMO_STUDENTS: Student[] = [
     classNum: 1,
     number: 10,
     name: '안현서',
-    gender: 'F',
+    gender: 'M',
     pin: '0000',
     isInitialPin: true,
     createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
@@ -242,7 +242,7 @@ const INITIAL_DEMO_STUDENTS: Student[] = [
     classNum: 1,
     number: 12,
     name: '이하늘',
-    gender: 'F',
+    gender: 'M',
     pin: '0000',
     isInitialPin: true,
     createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
@@ -341,13 +341,17 @@ export function isRecordForStudent(
   return false;
 }
 
-// 명단 성별 보정 (김주엘, 홍서현 남학생 설정)
+// 명단 성별 보정 (김주엘, 홍서현, 안현서, 이하늘 남학생 설정)
 export function applyStudentRosterFixes(student: Student): Student {
   const isTargetMaleStudent =
     student.id === 'H-1-1-21-홍서현' ||
     student.id === 'H-2-1-07-김주엘' ||
+    student.id === 'H-2-1-10-안현서' ||
+    student.id === 'H-2-1-12-이하늘' ||
     (student.name.trim() === '홍서현' && student.grade === 1 && student.classNum === 1 && student.number === 21) ||
-    (student.name.trim() === '김주엘' && student.grade === 2 && student.classNum === 1 && student.number === 7);
+    (student.name.trim() === '김주엘' && student.grade === 2 && student.classNum === 1 && student.number === 7) ||
+    (student.name.trim() === '안현서' && student.grade === 2 && student.classNum === 1 && student.number === 10) ||
+    (student.name.trim() === '이하늘' && student.grade === 2 && student.classNum === 1 && student.number === 12);
 
   if (isTargetMaleStudent && student.gender !== 'M') {
     return { ...student, gender: 'M' };
