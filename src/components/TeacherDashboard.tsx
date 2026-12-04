@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   Users, 
   Database, 
@@ -51,7 +51,8 @@ import {
   updateWorkoutLog, 
   deleteWorkoutLog, 
   GOOGLE_APPS_SCRIPT_SAMPLE_CODE,
-  sortStudentsNumerically
+  sortStudentsNumerically,
+  getStoredInBodyRecords
 } from '../services/dataService';
 import { StudentLogin } from './StudentLogin';
 import { StudentDashboard } from './StudentDashboard';
@@ -93,7 +94,17 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
   const [config, setConfig] = useState<AppConfig>(getAppConfig());
 
   // Student Screen Preview / Simulator State
-  const [previewStudentId, setPreviewStudentId] = useState<string>(students[0]?.id || '');
+  const sortedPreviewStudents = sortStudentsNumerically(students);
+  const [previewStudentId, setPreviewStudentId] = useState<string>(sortedPreviewStudents[0]?.id || '');
+  useEffect(() => {
+    if (sortedPreviewStudents.length === 0) return;
+    if (!sortedPreviewStudents.some(s => s.id === previewStudentId)) {
+      setPreviewStudentId(sortedPreviewStudents[0].id);
+    }
+  }, [students, previewStudentId]);
+  const activePreviewStudent =
+    sortedPreviewStudents.find(s => s.id === previewStudentId) || sortedPreviewStudents[0];
+
   const [previewSubTab, setPreviewSubTab] = useState<'dashboard' | 'guide' | 'paps' | 'tracker' | 'plan' | 'inbody'>('dashboard');
   const [previewExerciseId, setPreviewExerciseId] = useState<string | undefined>(undefined);
   const [previewTrackerDate, setPreviewTrackerDate] = useState<string | undefined>(undefined);
@@ -738,11 +749,11 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
                 <span className="text-xs text-slate-300 font-bold whitespace-nowrap">시점 학생:</span>
                 <select
                   id="preview-student-select"
-                  value={previewStudentId}
+                  value={activePreviewStudent?.id || ''}
                   onChange={e => setPreviewStudentId(e.target.value)}
                   className="bg-[#0B132B] border border-[#00B4D8]/50 focus:border-[#00B4D8] rounded-xl px-3 py-2 text-xs font-bold text-white outline-none w-full md:w-64"
                 >
-                  {sortStudentsNumerically(students).map(s => (
+                  {sortedPreviewStudents.map(s => (
                     <option key={s.id} value={s.id}>
                       {s.grade}학년 {s.classNum}반 {s.number}번 {s.name} ({s.gender === 'M' ? '남' : '여'}, {s.paps ? `${s.paps.totalGrade}등급` : 'PAPS 미측정'})
                     </option>
@@ -783,106 +794,118 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
           </div>
 
           {/* Active Preview View Container */}
-          <div className="bg-[#0B132B] border border-slate-800 rounded-3xl p-3 sm:p-6 shadow-2xl relative overflow-hidden">
-            {/* Live Mode Tag */}
-            <div className="mb-4 flex items-center justify-between text-xs text-slate-400 bg-[#14213D]/60 p-3 rounded-2xl border border-slate-800">
-              <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-                <span className="text-white font-bold">
-                  {(students.find(s => s.id === previewStudentId) || students[0])?.name} 학생 시점 실시간 뷰어
+          {activePreviewStudent && (
+            <div className="bg-[#0B132B] border border-slate-800 rounded-3xl p-3 sm:p-6 shadow-2xl relative overflow-hidden">
+              {/* Live Mode Tag */}
+              <div className="mb-4 flex items-center justify-between text-xs text-slate-400 bg-[#14213D]/60 p-3 rounded-2xl border border-slate-800">
+                <div className="flex items-center gap-2">
+                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
+                  <span className="text-white font-bold">
+                    {activePreviewStudent.name} 학생 시점 실시간 뷰어
+                  </span>
+                </div>
+                <span className="text-[11px] text-slate-500">
+                  신안해양과학고등학교 건강체력교실 Web App
                 </span>
               </div>
-              <span className="text-[11px] text-slate-500">
-                신안해양과학고등학교 건강체력교실 Web App
-              </span>
+
+              {/* Screen 1: Student Personal Dashboard */}
+              {previewSubTab === 'dashboard' && (
+                <StudentDashboard
+                  key={activePreviewStudent.id}
+                  student={activePreviewStudent}
+                  logs={logs}
+                  onNavigateTab={(tab, param) => {
+                    if (param) setPreviewExerciseId(param);
+                    setPreviewSubTab(tab as any);
+                  }}
+                />
+              )}
+
+              {/* Screen 2: Workout Plan Dashboard */}
+              {previewSubTab === 'plan' && (
+                <WorkoutPlanDashboard
+                  key={activePreviewStudent.id}
+                  student={activePreviewStudent}
+                  onNavigateToGuide={() => setPreviewSubTab('guide')}
+                  onNavigateToTracker={(opts) => {
+                    setPreviewExerciseId(opts?.exerciseId);
+                    setPreviewTrackerDate(opts?.date);
+                    setPreviewPlannedItemId(opts?.plannedItemId);
+                    setPreviewTrackerMode(opts?.preferredMode || 'result-input');
+                    setPreviewSubTab('tracker');
+                  }}
+                />
+              )}
+
+              {/* Screen 3: InBody Dashboard */}
+              {previewSubTab === 'inbody' && (
+                <InbodyDashboard
+                  key={activePreviewStudent.id}
+                  student={activePreviewStudent}
+                  allInbodyRecords={inbodyRecords}
+                  onRecordUpdated={() => {
+                    if (setInbodyRecords) {
+                      setInbodyRecords(getStoredInBodyRecords());
+                    }
+                    if (onRefreshFirebase) onRefreshFirebase();
+                  }}
+                />
+              )}
+
+              {/* Screen 4: Exercise Guide View */}
+              {previewSubTab === 'guide' && (
+                <ExerciseGuideView
+                  key={activePreviewStudent.id}
+                  student={activePreviewStudent}
+                  logs={logs}
+                  onSelectExerciseToTrack={(exId) => {
+                    setPreviewExerciseId(exId);
+                    setPreviewPlannedItemId(undefined);
+                    setPreviewTrackerMode('result-input');
+                    setPreviewSubTab('tracker');
+                  }}
+                />
+              )}
+
+              {/* Screen 5: PAPS Assessment View */}
+              {previewSubTab === 'paps' && (
+                <PapsAssessmentView
+                  key={activePreviewStudent.id}
+                  student={activePreviewStudent}
+                  onAssessmentUpdated={(updatedStudent) => {
+                    const nextStudents = students.map(s => (s.id === updatedStudent.id ? updatedStudent : s));
+                    setStudents(nextStudents);
+                    saveStudents(nextStudents);
+                  }}
+                  onNavigateToExercise={(exId) => {
+                    setPreviewExerciseId(exId);
+                    setPreviewPlannedItemId(undefined);
+                    setPreviewTrackerMode('result-input');
+                    setPreviewSubTab('tracker');
+                  }}
+                />
+              )}
+
+              {/* Screen 6: Workout Measurement & Result Input Tracker */}
+              {previewSubTab === 'tracker' && (
+                <WorkoutTracker
+                  key={activePreviewStudent.id}
+                  student={activePreviewStudent}
+                  logs={logs}
+                  preSelectedExerciseId={previewExerciseId}
+                  preSelectedDate={previewTrackerDate}
+                  preSelectedPlannedItemId={previewPlannedItemId}
+                  preferredMode={previewTrackerMode}
+                  onWorkoutCompleted={(newLog) => {
+                    setLogs(prev => [newLog, ...prev.filter(l => l.id !== newLog.id)]);
+                  }}
+                  onLogDeleted={(logId) => setLogs(prev => prev.filter(l => l.id !== logId))}
+                  onNavigateBack={() => setPreviewSubTab('dashboard')}
+                />
+              )}
             </div>
-
-            {/* Screen 1: Student Personal Dashboard */}
-            {previewSubTab === 'dashboard' && (
-              <StudentDashboard
-                student={students.find(s => s.id === previewStudentId) || students[0]}
-                logs={logs}
-                onNavigateTab={(tab, param) => {
-                  if (param) setPreviewExerciseId(param);
-                  setPreviewSubTab(tab as any);
-                }}
-              />
-            )}
-
-            {/* Screen 2: Workout Plan Dashboard */}
-            {previewSubTab === 'plan' && (
-              <WorkoutPlanDashboard
-                student={students.find(s => s.id === previewStudentId) || students[0]}
-                onNavigateToGuide={() => setPreviewSubTab('guide')}
-                onNavigateToTracker={(opts) => {
-                  setPreviewExerciseId(opts?.exerciseId);
-                  setPreviewTrackerDate(opts?.date);
-                  setPreviewPlannedItemId(opts?.plannedItemId);
-                  setPreviewTrackerMode(opts?.preferredMode || 'result-input');
-                  setPreviewSubTab('tracker');
-                }}
-              />
-            )}
-
-            {/* Screen 3: InBody Dashboard */}
-            {previewSubTab === 'inbody' && (
-              <InbodyDashboard
-                student={students.find(s => s.id === previewStudentId) || students[0]}
-                onRecordUpdated={() => {
-                  if (onRefreshFirebase) onRefreshFirebase();
-                }}
-              />
-            )}
-
-            {/* Screen 4: Exercise Guide View */}
-            {previewSubTab === 'guide' && (
-              <ExerciseGuideView
-                student={students.find(s => s.id === previewStudentId) || students[0]}
-                logs={logs}
-                onSelectExerciseToTrack={(exId) => {
-                  setPreviewExerciseId(exId);
-                  setPreviewPlannedItemId(undefined);
-                  setPreviewTrackerMode('result-input');
-                  setPreviewSubTab('tracker');
-                }}
-              />
-            )}
-
-            {/* Screen 5: PAPS Assessment View */}
-            {previewSubTab === 'paps' && (
-              <PapsAssessmentView
-                student={students.find(s => s.id === previewStudentId) || students[0]}
-                onAssessmentUpdated={(updatedStudent) => {
-                  const nextStudents = students.map(s => (s.id === updatedStudent.id ? updatedStudent : s));
-                  setStudents(nextStudents);
-                  saveStudents(nextStudents);
-                }}
-                onNavigateToExercise={(exId) => {
-                  setPreviewExerciseId(exId);
-                  setPreviewPlannedItemId(undefined);
-                  setPreviewTrackerMode('result-input');
-                  setPreviewSubTab('tracker');
-                }}
-              />
-            )}
-
-            {/* Screen 6: Workout Measurement & Result Input Tracker */}
-            {previewSubTab === 'tracker' && (
-              <WorkoutTracker
-                student={students.find(s => s.id === previewStudentId) || students[0]}
-                logs={logs}
-                preSelectedExerciseId={previewExerciseId}
-                preSelectedDate={previewTrackerDate}
-                preSelectedPlannedItemId={previewPlannedItemId}
-                preferredMode={previewTrackerMode}
-                onWorkoutCompleted={(newLog) => {
-                  setLogs(prev => [newLog, ...prev.filter(l => l.id !== newLog.id)]);
-                }}
-                onLogDeleted={(logId) => setLogs(prev => prev.filter(l => l.id !== logId))}
-                onNavigateBack={() => setPreviewSubTab('dashboard')}
-              />
-            )}
-          </div>
+          )}
         </div>
       )}
 

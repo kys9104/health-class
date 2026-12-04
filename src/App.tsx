@@ -247,6 +247,7 @@ export default function App() {
           <>
             {activeTab === 'dashboard' && (
               <StudentDashboard
+                key={currentActiveStudent.id}
                 student={currentActiveStudent}
                 logs={logs}
                 onNavigateTab={(tab, param) => {
@@ -262,6 +263,7 @@ export default function App() {
 
             {activeTab === 'plan' && (
               <WorkoutPlanDashboard
+                key={currentActiveStudent.id}
                 student={currentActiveStudent}
                 onNavigateToGuide={() => setActiveTab('guide')}
                 onNavigateToTracker={(opts) => {
@@ -278,13 +280,19 @@ export default function App() {
 
             {activeTab === 'inbody' && (
               <InbodyDashboard
+                key={currentActiveStudent.id}
                 student={currentActiveStudent}
-                onRecordUpdated={handleSyncFirebase}
+                allInbodyRecords={inbodyRecords}
+                onRecordUpdated={() => {
+                  setInbodyRecords(getStoredInBodyRecords());
+                  handleSyncFirebase();
+                }}
               />
             )}
 
             {activeTab === 'tracker' && (
               <WorkoutTracker
+                key={currentActiveStudent.id}
                 student={currentActiveStudent}
                 logs={logs}
                 preSelectedExerciseId={trackerPrefill?.exerciseId}
@@ -298,6 +306,7 @@ export default function App() {
 
             {activeTab === 'guide' && (
               <ExerciseGuideView
+                key={currentActiveStudent.id}
                 student={currentActiveStudent}
                 logs={logs}
                 onSelectExerciseToTrack={handleStartExerciseTracker}
@@ -306,6 +315,7 @@ export default function App() {
 
             {activeTab === 'paps' && (
               <PapsAssessmentView
+                key={currentActiveStudent.id}
                 student={currentActiveStudent}
                 onAssessmentUpdated={handlePapsUpdated}
                 onNavigateToExercise={handleStartExerciseTracker}

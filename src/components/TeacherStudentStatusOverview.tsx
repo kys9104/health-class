@@ -205,21 +205,42 @@ export const TeacherStudentStatusOverview: React.FC<TeacherStudentStatusOverview
     setInbodyFormNotes(record.notes || '');
   };
 
-  // Open Add InBody Modal
-  const handleOpenAddInbody = (student: Student) => {
-    setIsAddingInbodyForStudent(student);
-    setEditingInbodyRecord(null);
-    setInbodyFormDate(new Date().toISOString().split('T')[0]);
-    setInbodyFormHeight(student.paps?.height || 170);
-    setInbodyFormWeight(student.paps?.weight || 62);
-    setInbodyFormMuscle(27);
-    setInbodyFormFatPct(18.5);
-    setInbodyFormFatMass(11.5);
-    setInbodyFormScore(78);
-    setInbodyFormBmr(1520);
-    setInbodyFormVisceral(4);
-    setInbodyFormBodyType('표준체형 (I자형)');
+  // Open Add InBody Modal (pre-filled with selected student's latest InBody or PAPS values)
+  const applyInbodyStudentDefaults = (targetStudent: Student) => {
+    const latestRec = allInbodyRecords
+      .filter(r => isRecordForStudent(r, targetStudent))
+      .sort((a, b) => new Date(b.measuredAt || 0).getTime() - new Date(a.measuredAt || 0).getTime())[0];
+    const isMale = targetStudent.gender === 'M';
+    setInbodyFormDate(getLocalDateString());
+    if (latestRec) {
+      setInbodyFormHeight(latestRec.height);
+      setInbodyFormWeight(latestRec.weight);
+      setInbodyFormMuscle(latestRec.skeletalMuscleMass);
+      setInbodyFormFatPct(latestRec.bodyFatPercentage);
+      setInbodyFormFatMass(latestRec.bodyFatMass);
+      setInbodyFormScore(latestRec.inBodyScore || 78);
+      setInbodyFormBmr(latestRec.bmr || (isMale ? 1560 : 1320));
+      setInbodyFormVisceral(latestRec.visceralFatLevel || 4);
+      setInbodyFormBodyType(latestRec.bodyType || '표준체형 (I자형)');
+    } else {
+      setInbodyFormHeight(targetStudent.paps?.height || (isMale ? 172 : 161));
+      setInbodyFormWeight(targetStudent.paps?.weight || (isMale ? 64 : 53));
+      setInbodyFormMuscle(isMale ? 28 : 20);
+      setInbodyFormFatPct(isMale ? 18.0 : 25.0);
+      setInbodyFormFatMass(isMale ? 11.5 : 13.5);
+      setInbodyFormScore(78);
+      setInbodyFormBmr(isMale ? 1560 : 1320);
+      setInbodyFormVisceral(4);
+      setInbodyFormBodyType('표준체형 (I자형)');
+    }
     setInbodyFormNotes('');
+  };
+
+  const handleOpenAddInbody = (student: Student) => {
+    const freshStudent = students.find(s => s.id === student.id) || student;
+    setIsAddingInbodyForStudent(freshStudent);
+    setEditingInbodyRecord(null);
+    applyInbodyStudentDefaults(freshStudent);
   };
 
   // Save InBody (Create or Update)
@@ -247,15 +268,16 @@ export const TeacherStudentStatusOverview: React.FC<TeacherStudentStatusOverview
       });
       showToast('인바디 검사 기록이 성공적으로 수정되었습니다.');
     } else if (isAddingInbodyForStudent) {
+      const targetStudent = students.find(s => s.id === isAddingInbodyForStudent.id) || isAddingInbodyForStudent;
       // Add new record for student
       addInBodyRecord({
-        studentId: isAddingInbodyForStudent.id,
-        studentName: isAddingInbodyForStudent.name,
-        schoolType: isAddingInbodyForStudent.schoolType,
-        grade: isAddingInbodyForStudent.grade,
-        classNum: isAddingInbodyForStudent.classNum,
-        number: isAddingInbodyForStudent.number,
-        gender: isAddingInbodyForStudent.gender,
+        studentId: targetStudent.id,
+        studentName: targetStudent.name,
+        schoolType: targetStudent.schoolType,
+        grade: targetStudent.grade,
+        classNum: targetStudent.classNum,
+        number: targetStudent.number,
+        gender: targetStudent.gender,
         measuredAt: inbodyFormDate,
         height: inbodyFormHeight,
         weight: inbodyFormWeight,
@@ -269,7 +291,7 @@ export const TeacherStudentStatusOverview: React.FC<TeacherStudentStatusOverview
         bodyType: inbodyFormBodyType,
         notes: inbodyFormNotes.trim(),
       });
-      showToast(`${isAddingInbodyForStudent.name} 학생의 새 인바디 기록이 등록되었습니다.`);
+      showToast(`${targetStudent.name} 학생의 새 인바디 기록이 등록되었습니다.`);
     }
 
     setEditingInbodyRecord(null);
@@ -887,9 +909,21 @@ export const TeacherStudentStatusOverview: React.FC<TeacherStudentStatusOverview
         <div className="space-y-4">
           <div className="bg-[#14213D] rounded-2xl p-4 border border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3">
             <div className="text-xs text-slate-300">
-              전체 사용자가 등록한 인바디 검사 기록 총 <strong className="text-[#00B4D8] font-bold">{allInbodyRecords.length}</strong>건이 Firebase에서 조회되었습니다.
+              전체 사용자가 등록한 인바디 검사 기록 총 <strong className="text-[#00B4D8] font-bold">{allInbodyRecords.length}</strong>건이 조회되었습니다.
             </div>
-            <span className="text-[11px] text-slate-400">교사 권한으로 각 행의 기록을 직접 수정하거나 영구 삭제할 수 있습니다.</span>
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-[11px] text-slate-400">교사 권한으로 각 행의 기록을 직접 수정하거나 영구 삭제할 수 있습니다.</span>
+              {sortedStudents.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => handleOpenAddInbody(sortedStudents[0])}
+                  className="px-3 py-1.5 rounded-xl bg-[#00B4D8] hover:bg-[#0096c7] text-[#0B132B] text-xs font-black flex items-center gap-1 transition"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>새 인바디 입력</span>
+                </button>
+              )}
+            </div>
           </div>
 
           <div className="bg-[#14213D] rounded-3xl border border-slate-800 shadow-xl overflow-hidden">
@@ -915,15 +949,21 @@ export const TeacherStudentStatusOverview: React.FC<TeacherStudentStatusOverview
                       </td>
                     </tr>
                   ) : (
-                    allInbodyRecords.map(rec => (
+                    allInbodyRecords.map(rec => {
+                      const matchingStudent = students.find(s => isRecordForStudent(rec, s));
+                      return (
                       <tr key={rec.id} className="hover:bg-slate-800/40 transition">
                         <td className="py-3.5 px-4 font-mono font-bold text-white whitespace-nowrap">
                           {rec.measuredAt}
                         </td>
                         <td className="py-3.5 px-3">
-                          <div className="font-bold text-white">{rec.studentName || '학생'}</div>
+                          <div className="font-bold text-white">{matchingStudent?.name || rec.studentName || '학생'}</div>
                           <span className="text-[10px] text-slate-400">
-                            {rec.grade ? `${rec.grade}학년 ${rec.classNum}반 ${rec.number}번` : rec.studentId}
+                            {matchingStudent
+                              ? `${matchingStudent.grade}학년 ${matchingStudent.classNum}반 ${matchingStudent.number}번`
+                              : rec.grade
+                              ? `${rec.grade}학년 ${rec.classNum}반 ${rec.number}번`
+                              : rec.studentId}
                           </span>
                         </td>
                         <td className="py-3.5 px-3 font-mono">
@@ -965,7 +1005,8 @@ export const TeacherStudentStatusOverview: React.FC<TeacherStudentStatusOverview
                           </div>
                         </td>
                       </tr>
-                    ))
+                      );
+                    })
                   )}
                 </tbody>
               </table>
@@ -1413,6 +1454,28 @@ export const TeacherStudentStatusOverview: React.FC<TeacherStudentStatusOverview
             </div>
 
             <form onSubmit={handleSaveInbodyForm} className="space-y-4 text-xs">
+              {!editingInbodyRecord && isAddingInbodyForStudent && (
+                <div>
+                  <label className="text-slate-400 font-bold block mb-1">대상 학생 선택</label>
+                  <select
+                    value={isAddingInbodyForStudent.id}
+                    onChange={(e) => {
+                      const nextStudent = sortedStudents.find(s => s.id === e.target.value);
+                      if (nextStudent) {
+                        setIsAddingInbodyForStudent(nextStudent);
+                        applyInbodyStudentDefaults(nextStudent);
+                      }
+                    }}
+                    className="w-full bg-[#0B132B] border border-[#00B4D8]/50 focus:border-[#00B4D8] text-white font-bold rounded-xl px-3 py-2 outline-none"
+                  >
+                    {sortedStudents.map(s => (
+                      <option key={s.id} value={s.id}>
+                        {s.grade}학년 {s.classNum}반 {s.number}번 {s.name} ({s.gender === 'M' ? '남' : '여'})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-slate-400 font-bold block mb-1">측정 일자</label>

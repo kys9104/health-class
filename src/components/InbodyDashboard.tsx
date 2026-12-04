@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   Activity, 
   TrendingUp, 
@@ -18,36 +18,90 @@ import {
   FileText
 } from 'lucide-react';
 import { Gender, InBodyRecord, Student } from '../types';
-import { addInBodyRecord, deleteInBodyRecord, getStudentInBodyRecords } from '../services/dataService';
+import {
+  addInBodyRecord,
+  deleteInBodyRecord,
+  getLocalDateString,
+  getStudentInBodyRecords,
+  isRecordForStudent,
+} from '../services/dataService';
 
 interface InbodyDashboardProps {
   student: Student;
+  allInbodyRecords?: InBodyRecord[];
   onRecordUpdated?: () => void;
+}
+
+function getRecordsForStudent(student: Student, allInbodyRecords?: InBodyRecord[]): InBodyRecord[] {
+  if (allInbodyRecords) {
+    return allInbodyRecords
+      .filter(r => isRecordForStudent(r, student))
+      .sort((a, b) => new Date(b.measuredAt).getTime() - new Date(a.measuredAt).getTime());
+  }
+  return getStudentInBodyRecords(student);
 }
 
 export const InbodyDashboard: React.FC<InbodyDashboardProps> = ({
   student,
+  allInbodyRecords,
   onRecordUpdated,
 }) => {
-  const [records, setRecords] = useState<InBodyRecord[]>(() => getStudentInBodyRecords(student.id));
+  const [records, setRecords] = useState<InBodyRecord[]>(() => getRecordsForStudent(student, allInbodyRecords));
   const [showInputModal, setShowInputModal] = useState<boolean>(false);
-  const [selectedRecordForDetail, setSelectedRecordForDetail] = useState<InBodyRecord | null>(null);
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
 
   // Form State for new InBody record
-  const [measuredAt, setMeasuredAt] = useState<string>(new Date().toISOString().split('T')[0]);
-  const [height, setHeight] = useState<number>(student.paps?.height || 170);
-  const [weight, setWeight] = useState<number>(student.paps?.weight || 62);
-  const [skeletalMuscleMass, setSkeletalMuscleMass] = useState<number>(27);
-  const [bodyFatMass, setBodyFatMass] = useState<number>(11.5);
-  const [bodyFatPercentage, setBodyFatPercentage] = useState<number>(18.5);
+  const [measuredAt, setMeasuredAt] = useState<string>(() => getLocalDateString());
+  const [height, setHeight] = useState<number>(student.paps?.height || (student.gender === 'M' ? 172 : 161));
+  const [weight, setWeight] = useState<number>(student.paps?.weight || (student.gender === 'M' ? 64 : 53));
+  const [skeletalMuscleMass, setSkeletalMuscleMass] = useState<number>(student.gender === 'M' ? 28 : 20);
+  const [bodyFatMass, setBodyFatMass] = useState<number>(student.gender === 'M' ? 11.5 : 13.5);
+  const [bodyFatPercentage, setBodyFatPercentage] = useState<number>(student.gender === 'M' ? 18.0 : 25.0);
   const [inBodyScore, setInBodyScore] = useState<number>(78);
-  const [bmr, setBmr] = useState<number>(1520);
+  const [bmr, setBmr] = useState<number>(student.gender === 'M' ? 1560 : 1320);
   const [visceralFatLevel, setVisceralFatLevel] = useState<number>(4);
   const [notes, setNotes] = useState<string>('');
 
+  // Keep records synced whenever student or remote InBody list changes
+  useEffect(() => {
+    setRecords(getRecordsForStudent(student, allInbodyRecords));
+  }, [student.id, allInbodyRecords]);
+
+  // Reset modal & form defaults whenever selected student changes
+  useEffect(() => {
+    const studentList = getRecordsForStudent(student, allInbodyRecords);
+    const latest = studentList[0];
+    const isMale = student.gender === 'M';
+
+    setShowInputModal(false);
+    setPendingDeleteId(null);
+    setNotes('');
+    setMeasuredAt(getLocalDateString());
+
+    if (latest) {
+      setHeight(latest.height);
+      setWeight(latest.weight);
+      setSkeletalMuscleMass(latest.skeletalMuscleMass);
+      setBodyFatMass(latest.bodyFatMass);
+      setBodyFatPercentage(latest.bodyFatPercentage);
+      setInBodyScore(latest.inBodyScore || 78);
+      setBmr(latest.bmr || (isMale ? 1560 : 1320));
+      setVisceralFatLevel(latest.visceralFatLevel || 4);
+    } else {
+      setHeight(student.paps?.height || (isMale ? 172 : 161));
+      setWeight(student.paps?.weight || (isMale ? 64 : 53));
+      setSkeletalMuscleMass(isMale ? 28 : 20);
+      setBodyFatMass(isMale ? 11.5 : 13.5);
+      setBodyFatPercentage(isMale ? 18.0 : 25.0);
+      setInBodyScore(78);
+      setBmr(isMale ? 1560 : 1320);
+      setVisceralFatLevel(4);
+    }
+  }, [student.id]);
+
   // Refresh records from local storage
   const refreshRecords = () => {
-    const list = getStudentInBodyRecords(student.id);
+    const list = getStudentInBodyRecords(student);
     setRecords(list);
     if (onRecordUpdated) onRecordUpdated();
   };
@@ -107,6 +161,7 @@ export const InbodyDashboard: React.FC<InbodyDashboardProps> = ({
     addInBodyRecord({
       studentId: student.id,
       studentName: student.name,
+      schoolType: student.schoolType,
       grade: student.grade,
       classNum: student.classNum,
       number: student.number,
@@ -131,11 +186,10 @@ export const InbodyDashboard: React.FC<InbodyDashboardProps> = ({
   };
 
   // Delete record
-  const handleDelete = (id: string) => {
-    if (window.confirm('선택한 인바디 검사 기록을 삭제하시겠습니까?')) {
-      deleteInBodyRecord(id);
-      refreshRecords();
-    }
+  const handleConfirmDelete = (id: string) => {
+    deleteInBodyRecord(id);
+    setPendingDeleteId(null);
+    refreshRecords();
   };
 
   // Chronologically sorted records (oldest to newest for trend graphs)
@@ -555,13 +609,33 @@ export const InbodyDashboard: React.FC<InbodyDashboardProps> = ({
                           {rec.notes || '-'}
                         </td>
                         <td className="py-3 px-3 text-right whitespace-nowrap">
-                          <button
-                            onClick={() => handleDelete(rec.id)}
-                            className="p-1.5 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition"
-                            title="기록 삭제"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
+                          {pendingDeleteId === rec.id ? (
+                            <div className="inline-flex items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() => handleConfirmDelete(rec.id)}
+                                className="px-2 py-1 rounded bg-rose-500 text-white text-[10px] font-bold hover:bg-rose-600 transition"
+                              >
+                                삭제
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setPendingDeleteId(null)}
+                                className="px-2 py-1 rounded bg-slate-800 text-slate-300 text-[10px] font-bold hover:text-white transition"
+                              >
+                                취소
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setPendingDeleteId(rec.id)}
+                              className="p-1.5 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition"
+                              title="기록 삭제"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
                         </td>
                       </tr>
                     ))}
